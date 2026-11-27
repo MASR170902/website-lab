@@ -1,11 +1,18 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/require-admin';
 import { listAspirationsForAdmin } from '@/lib/aspirations-db';
 import { logout } from '@/app/actions';
 import { Button } from '@/components/ui/button';
 import { AdminAspirasiDashboard } from '@/components/admin-aspirasi-dashboard';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Aspiration Space Dashboard — PNS Lab',
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminAspirasiPage() {
   await requireAdmin(['admin']);
@@ -20,22 +27,23 @@ export default async function AdminAspirasiPage() {
               PNS Lab · Admin Area
             </p>
             <h1 className="text-xl font-semibold tracking-tight text-ink">
-              Dashboard Ruang Aspirasi
+              Aspiration Space Dashboard
             </h1>
           </div>
-          <nav aria-label="Navigasi Admin" className="flex flex-wrap items-center gap-2.5">
+          <nav aria-label="Admin Navigation" className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/admin"
               className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-ocean hover:text-ocean"
             >
-              Kelola Konten Lab
+              Manage Lab Content
             </Link>
             <Link
               href="/aspirasi"
               className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-ocean hover:text-ocean"
             >
-              Lihat Form Publik
+              View Public Form
             </Link>
+            <ThemeToggle />
             <form action={logout}>
               <Button type="submit" variant="outline" size="sm" className="rounded-lg">
                 Logout

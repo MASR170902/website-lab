@@ -71,6 +71,20 @@ sqlite.exec(`
     FOREIGN KEY (aspiration_id) REFERENCES aspirations(id) ON DELETE CASCADE
   );
   CREATE INDEX IF NOT EXISTS idx_aspiration_history_aspiration_id ON aspiration_history(aspiration_id, created_at);
+
+  CREATE TABLE IF NOT EXISTS security_rate_limits (
+    id TEXT PRIMARY KEY,
+    scope TEXT NOT NULL,
+    client_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_security_rate_limits ON security_rate_limits(scope, client_hash, created_at);
+
+  CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
 `);
 
 if (process.env.NODE_ENV !== 'production') {

@@ -4,6 +4,7 @@ node_modules
 out
 dist
 .DS_Store
+tsconfig.tsbuildinfo
 npm-debug.log*
 .env*
 !.env.example

@@ -85,3 +85,9 @@ export const aspirationHistory = sqliteTable('aspiration_history', {
   note: text('note'),
   createdAt: text('created_at').notNull(),
 });
+
+export const siteSettings = sqliteTable('site_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});

@@ -8,6 +8,14 @@ export const ASPIRATION_CATEGORIES = [
 
 export type AspirationCategory = (typeof ASPIRATION_CATEGORIES)[number];
 
+export const ASPIRATION_CATEGORY_LABELS: Record<AspirationCategory, string> = {
+  'Akademik & Praktikum': 'Academics & Practicum',
+  'Fasilitas & Infrastruktur': 'Facilities & Infrastructure',
+  'Keamanan & Sistem Lab': 'Lab Security & Systems',
+  'Kegiatan & Riset': 'Activities & Research',
+  Lainnya: 'Other',
+};
+
 export const ASPIRATION_ROLES = [
   'Mahasiswa',
   'Praktikan',
@@ -21,6 +29,17 @@ export const ASPIRATION_ROLES = [
 
 export type AspirationRole = (typeof ASPIRATION_ROLES)[number];
 
+export const ASPIRATION_ROLE_LABELS: Record<AspirationRole, string> = {
+  Mahasiswa: 'Student',
+  Praktikan: 'Practicum Student',
+  'Asisten Laboratorium': 'Lab Assistant',
+  Dosen: 'Lecturer',
+  'Laboran / Staf Laboratorium': 'Laboratory Staff',
+  'Koordinator / Kepala Lab': 'Lab Coordinator / Head',
+  'Tenaga Kependidikan': 'Administrative Staff',
+  Lainnya: 'Other',
+};
+
 export const ASPIRATION_STATUSES = [
   'Baru',
   'Ditinjau',
@@ -29,6 +48,13 @@ export const ASPIRATION_STATUSES = [
 ] as const;
 
 export type AspirationStatus = (typeof ASPIRATION_STATUSES)[number];
+
+export const ASPIRATION_STATUS_LABELS: Record<AspirationStatus, string> = {
+  Baru: 'New',
+  Ditinjau: 'Under Review',
+  Diproses: 'In Progress',
+  Selesai: 'Resolved',
+};
 
 export const ASPIRATION_LIMITS = {
   titleMin: 5,

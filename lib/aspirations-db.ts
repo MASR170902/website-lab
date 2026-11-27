@@ -491,3 +491,76 @@ export function updateAspirationByAdmin(
   updateTransaction();
   return getAspirationDetailForAdmin(id);
 }
+
+export function checkAndRecordRateLimit(
+  scope: string,
+  clientIp: string,
+  maxAttempts: number,
+  windowMs: number,
+): boolean {
+  const clientHash = hashClientIdentifier(clientIp);
+  const nowMs = Date.now();
+  const windowStart = new Date(nowMs - windowMs).toISOString();
+
+  const row = sqlite
+    .prepare(
+      'SELECT COUNT(*) as count FROM security_rate_limits WHERE scope = ? AND client_hash = ? AND created_at >= ?',
+    )
+    .get(scope, clientHash, windowStart) as { count: number };
+
+  if (row.count >= maxAttempts) {
+    return false;
+  }
+
+  sqlite
+    .prepare(
+      'INSERT INTO security_rate_limits (id, scope, client_hash, created_at) VALUES (?, ?, ?, ?)',
+    )
+    .run(`rl-${randomUUID()}`, scope, clientHash, new Date(nowMs).toISOString());
+
+  return true;
+}
+
+export interface PublicAspirationStatusResult {
+  referenceCode: string;
+  status: AspirationStatus;
+  createdAt: string;
+  updatedAt: string;
+  publicResponse: string | null;
+}
+
+export function lookupAspirationStatusByReferenceCode(
+  referenceCode: string,
+): PublicAspirationStatusResult | null {
+  const normalized = referenceCode.trim().toUpperCase();
+  if (!/^PNS-ASP-\d{8}-[A-F0-9]{6}$/.test(normalized)) {
+    return null;
+  }
+
+  const row = sqlite
+    .prepare(
+      `SELECT reference_code, status, created_at, updated_at, public_response
+       FROM aspirations
+       WHERE reference_code = ?
+       LIMIT 1`,
+    )
+    .get(normalized) as
+    | {
+        reference_code: string;
+        status: string;
+        created_at: string;
+        updated_at: string;
+        public_response: string | null;
+      }
+    | undefined;
+
+  if (!row) return null;
+
+  return {
+    referenceCode: row.reference_code,
+    status: row.status as AspirationStatus,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    publicResponse: row.public_response,
+  };
+}

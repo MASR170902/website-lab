@@ -58,6 +58,7 @@ interface JsonDatabase {
 }
 
 function migrate() {
+  const forceOverwrite = process.argv.includes('--force');
   const jsonPath = path.join(process.cwd(), 'data', 'db.json');
   console.log(`Reading JSON data from: ${jsonPath}`);
 
@@ -68,93 +69,118 @@ function migrate() {
   const raw = fs.readFileSync(jsonPath, 'utf-8');
   const data: JsonDatabase = JSON.parse(raw);
 
+  const countRows = (tableName: string): number => {
+    const row = sqlite.prepare(`SELECT COUNT(*) as c FROM ${tableName}`).get() as { c: number };
+    return row.c;
+  };
+
   const migrationTx = sqlite.transaction(() => {
     // 1. Research Areas
     const areas = data.researchAreas ?? [];
-    db.delete(schema.researchAreas).run();
-    if (areas.length > 0) {
-      db.insert(schema.researchAreas).values(
-        areas.map((area) => ({
-          id: area.id,
-          number: area.number,
-          icon: area.icon,
-          title: area.title,
-          description: area.description,
-          tags: JSON.stringify(area.tags ?? []),
-        }))
-      ).run();
+    if (forceOverwrite || countRows('research_areas') === 0) {
+      db.delete(schema.researchAreas).run();
+      if (areas.length > 0) {
+        db.insert(schema.researchAreas).values(
+          areas.map((area) => ({
+            id: area.id,
+            number: area.number,
+            icon: area.icon,
+            title: area.title,
+            description: area.description,
+            tags: JSON.stringify(area.tags ?? []),
+          }))
+        ).run();
+      }
+      console.log(`[researchAreas] Migrated ${areas.length} rows`);
+    } else {
+      console.log('[researchAreas] Skipped (existing data preserved; pass --force to overwrite)');
     }
-    console.log(`[researchAreas] Migrated ${areas.length} rows`);
 
     // 2. Publications
     const pubs = data.publications ?? [];
-    db.delete(schema.publications).run();
-    if (pubs.length > 0) {
-      db.insert(schema.publications).values(
-        pubs.map((pub) => ({
-          id: pub.id,
-          type: pub.type,
-          year: pub.year,
-          title: pub.title,
-          authors: pub.authors,
-          journal: pub.journal,
-          accent: pub.accent,
-        }))
-      ).run();
+    if (forceOverwrite || countRows('publications') === 0) {
+      db.delete(schema.publications).run();
+      if (pubs.length > 0) {
+        db.insert(schema.publications).values(
+          pubs.map((pub) => ({
+            id: pub.id,
+            type: pub.type,
+            year: pub.year,
+            title: pub.title,
+            authors: pub.authors,
+            journal: pub.journal,
+            accent: pub.accent,
+          }))
+        ).run();
+      }
+      console.log(`[publications] Migrated ${pubs.length} rows`);
+    } else {
+      console.log('[publications] Skipped (existing data preserved; pass --force to overwrite)');
     }
-    console.log(`[publications] Migrated ${pubs.length} rows`);
 
     // 3. Team
     const teamMembers = data.team ?? [];
-    db.delete(schema.team).run();
-    if (teamMembers.length > 0) {
-      db.insert(schema.team).values(
-        teamMembers.map((member) => ({
-          id: member.id,
-          initials: member.initials,
-          title: member.title,
-          focus: member.focus,
-          color: member.color,
-        }))
-      ).run();
+    if (forceOverwrite || countRows('team') === 0) {
+      db.delete(schema.team).run();
+      if (teamMembers.length > 0) {
+        db.insert(schema.team).values(
+          teamMembers.map((member) => ({
+            id: member.id,
+            initials: member.initials,
+            title: member.title,
+            focus: member.focus,
+            color: member.color,
+          }))
+        ).run();
+      }
+      console.log(`[team] Migrated ${teamMembers.length} rows`);
+    } else {
+      console.log('[team] Skipped (existing data preserved; pass --force to overwrite)');
     }
-    console.log(`[team] Migrated ${teamMembers.length} rows`);
 
     // 4. Organization Members
     const members = data.organizationMembers ?? [];
-    db.delete(schema.organizationMembers).run();
-    if (members.length > 0) {
-      db.insert(schema.organizationMembers).values(
-        members.map((member) => ({
-          id: member.id,
-          group: member.group,
-          name: member.name,
-          isLeader: Boolean(member.isLeader),
-          photo: member.photo ?? null,
-          role: member.role ?? null,
-          groupTitle: member.groupTitle ?? null,
-        }))
-      ).run();
+    if (forceOverwrite || countRows('organization_members') === 0) {
+      db.delete(schema.organizationMembers).run();
+      if (members.length > 0) {
+        db.insert(schema.organizationMembers).values(
+          members.map((member) => ({
+            id: member.id,
+            group: member.group,
+            name: member.name,
+            isLeader: Boolean(member.isLeader),
+            photo: member.photo ?? null,
+            role: member.role ?? null,
+            groupTitle: member.groupTitle ?? null,
+          }))
+        ).run();
+      }
+      console.log(`[organizationMembers] Migrated ${members.length} rows`);
+    } else {
+      console.log('[organizationMembers] Skipped (existing data preserved; pass --force to overwrite)');
     }
-    console.log(`[organizationMembers] Migrated ${members.length} rows`);
 
     // 5. News Items
     const news = data.newsItems ?? [];
-    db.delete(schema.newsItems).run();
-    if (news.length > 0) {
-      db.insert(schema.newsItems).values(
-        news.map((item) => ({
-          id: item.id,
-          date: item.date,
-          month: item.month,
-          year: item.year,
-          category: item.category,
-          title: item.title,
-          href: item.href,
-        }))
-      ).run();
+    if (forceOverwrite || countRows('news_items') === 0) {
+      db.delete(schema.newsItems).run();
+      if (news.length > 0) {
+        db.insert(schema.newsItems).values(
+          news.map((item) => ({
+            id: item.id,
+            date: item.date,
+            month: item.month,
+            year: item.year,
+            category: item.category,
+            title: item.title,
+            href: item.href,
+          }))
+        ).run();
+      }
+      console.log(`[newsItems] Migrated ${news.length} rows`);
+    } else {
+      console.log('[newsItems] Skipped (existing data preserved; pass --force to overwrite)');
     }
-    console.log(`[newsItems] Migrated ${news.length} rows`);
   });
 
   migrationTx();

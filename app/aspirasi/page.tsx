@@ -4,9 +4,9 @@ import { SiteHeader } from '@/components/site-header';
 import { AspirationForm } from '@/components/aspiration-form';
 
 export const metadata = {
-  title: 'Ruang Aspirasi — PNS Lab',
+  title: 'Aspiration Space — PNS Lab',
   description:
-    'Kanal resmi penyampaian masukan, saran, dan pelaporan terkait kegiatan akademik, praktikum, fasilitas, dan sistem keamanan di Programming & Network Security Lab.',
+    'Official feedback, suggestion, and issue-reporting channel for academic, practicum, facility, and security matters at Programming & Network Security Lab.',
 };
 
 export default function AspirasiPage() {
@@ -14,25 +14,33 @@ export default function AspirasiPage() {
     <div className="min-h-screen bg-[#f4f7f6] text-ink flex flex-col">
       <SiteHeader />
 
-      <main className="flex-1 py-10 sm:py-14">
+      <main id="main-content" className="flex-1 py-10 sm:py-14">
         <div className="mx-auto w-full max-w-[1040px] px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-ocean"
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            Kembali ke Beranda
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-ocean"
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back to Home
+            </Link>
+            <Link
+              href="/aspirasi/status"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-ocean hover:border-ocean"
+            >
+              Track Status by Reference Code
+            </Link>
+          </div>
 
           <header className="mt-5 border-b border-slate-200 pb-8">
-            <span className="eyebrow">Kanal Masukan Resmi</span>
+            <span className="eyebrow">Official Feedback Channel</span>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-              Ruang Aspirasi PNS Lab
+              PNS Lab Aspiration Space
             </h1>
             <p className="mt-3 max-w-[680px] text-sm leading-7 text-slate-600 sm:text-base">
-              Saluran terstruktur bagi mahasiswa, asisten, dosen, dan mitra untuk menyampaikan saran
-              perbaikan, kendala praktikum, kebutuhan fasilitas, maupun catatan keamanan sistem di
-              Programming &amp; Network Security Laboratory.
+              A structured channel for students, practicum participants, lab assistants, lecturers,
+              and partners to share constructive feedback, practicum issues, facility requests,
+              or system security observations at Programming &amp; Network Security Laboratory.
             </p>
           </header>
 
@@ -43,24 +51,24 @@ export default function AspirasiPage() {
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
                   <MessageSquarePlus className="h-4 w-4 text-ocean" aria-hidden="true" />
-                  <span>Alur Penanganan</span>
+                  <span>Handling Workflow</span>
                 </div>
                 <ol className="mt-3 space-y-2.5 text-xs leading-5 text-slate-600">
                   <li>
-                    <strong className="text-ink">1. Pengajuan (Baru):</strong> Masukan tersimpan aman
-                    dan Anda menerima kode referensi unik.
+                    <strong className="text-ink">1. Submitted (New):</strong> Your submission is securely
+                    recorded and you receive a unique reference code.
                   </li>
                   <li>
-                    <strong className="text-ink">2. Peninjauan (Ditinjau):</strong> Pengelola lab
-                    memverifikasi konteks dan prioritas laporan.
+                    <strong className="text-ink">2. Verification (Under Review):</strong> Lab leadership
+                    reviews the context and priority of the report.
                   </li>
                   <li>
-                    <strong className="text-ink">3. Tindak Lanjut (Diproses):</strong> Koordinasi
-                    perbaikan teknis atau kebijakan dilakukan.
+                    <strong className="text-ink">3. Follow-Up (In Progress):</strong> Technical or
+                    operational corrective action is coordinated.
                   </li>
                   <li>
-                    <strong className="text-ink">4. Penyelesaian (Selesai):</strong> Penanganan
-                    selesai dan tercatat dalam riwayat internal lab.
+                    <strong className="text-ink">4. Completion (Resolved):</strong> Follow-up is completed
+                    and logged in the internal audit trail.
                   </li>
                 </ol>
               </div>
@@ -68,26 +76,25 @@ export default function AspirasiPage() {
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
                   <Lock className="h-4 w-4 text-ocean" aria-hidden="true" />
-                  <span>Tentang Mode Anonim</span>
+                  <span>About Anonymous Mode</span>
                 </div>
                 <p className="mt-2.5 text-xs leading-5 text-slate-600">
-                  Saat opsi <strong>Anonim</strong> aktif, server menolak menyimpan nama maupun
-                  kontak Anda ke dalam basis data.
+                  When <strong>Anonymous</strong> mode is enabled, the server strictly discards your
+                  name and contact details and never stores them in the database.
                 </p>
                 <p className="mt-2 text-xs leading-5 text-slate-600">
-                  Untuk menjaga keandalan sistem dari penyalahgunaan (rate limiting &amp; pencegahan
-                  duplikasi), sistem hanya memproses hash satu arah yang tidak menyimpan alamat IP
-                  mentah Anda.
+                  To protect the service from spam (rate limiting &amp; duplicate prevention), the
+                  system processes only a one-way cryptographic hash and never stores your raw IP address.
                 </p>
               </div>
 
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <div className="flex items-center gap-2.5 text-sm font-semibold text-ink">
                   <ShieldCheck className="h-4 w-4 text-ocean" aria-hidden="true" />
-                  <span>Kontak Darurat Lab</span>
+                  <span>Urgent Lab Contact</span>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-slate-600">
-                  Untuk insiden keamanan mendesak atau koordinasi langsung, hubungi{' '}
+                  For urgent security incidents or direct coordination, please email{' '}
                   <a
                     href="mailto:lab-psd@ittelkom-pwt.ac.id"
                     className="font-semibold text-ocean underline underline-offset-2"

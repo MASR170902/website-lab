@@ -7,19 +7,31 @@ import {
   getDb,
   isOrganizationGroup,
   saveDb,
+  saveLabProfileSettings,
   createPraktikum as createPraktikumDb,
   updatePraktikum as updatePraktikumDb,
   deletePraktikum as deletePraktikumDb,
   getPraktikumById,
 } from '@/lib/db';
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifyAdminPassword } from '@/lib/admin-password';
 import { requireAdmin } from '@/lib/require-admin';
 import { createAdminSession, SESSION_TTL_SECONDS } from '@/lib/session';
+import { checkAndRecordRateLimit } from '@/lib/aspirations-db';
 
 export async function login(formData: FormData) {
+  const hdrs = await headers();
+  const forwarded = hdrs.get('x-forwarded-for');
+  const clientIp =
+    forwarded?.split(',')[0]?.trim() || hdrs.get('x-real-ip')?.trim() || 'local-client';
+
+  const allowed = checkAndRecordRateLimit('admin_login', clientIp, 5, 15 * 60 * 1000);
+  if (!allowed) {
+    redirect('/admin/login?error=rate_limit');
+  }
+
   const password = formData.get('password');
   const nextRaw = formData.get('next');
   const nextPath =
@@ -537,4 +549,21 @@ function removeUploadedFile(fileUrl: string): void {
       // ignore errors
     }
   }
+}
+
+export async function updateLabProfile(formData: FormData) {
+  await requireAdmin();
+
+  const profileSummary = String(formData.get('profileSummary') ?? '').trim().slice(0, 2000);
+  const vision = String(formData.get('vision') ?? '').trim().slice(0, 1500);
+  const mission = String(formData.get('mission') ?? '').trim().slice(0, 2500);
+
+  saveLabProfileSettings({
+    profileSummary,
+    vision,
+    mission,
+  });
+
+  revalidatePath('/');
+  revalidatePath('/admin');
 }

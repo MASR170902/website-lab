@@ -1,5 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getDb, getAllPraktikum } from '@/lib/db';
+
+export const metadata: Metadata = {
+  title: 'Admin Dashboard — PNS Lab',
+  robots: { index: false, follow: false },
+};
+import { getDb, getAllPraktikum, getLabProfileSettings } from '@/lib/db';
 import {
   addOrganizationMember,
   addPublication,
@@ -8,10 +14,12 @@ import {
   deleteOrganizationMember,
   logout,
   removeOrganizationPhoto,
+  updateLabProfile,
   updateOrganizationMember,
   deletePraktikum,
 } from '../actions';
 import { AdminPraktikumForm } from '@/components/admin-praktikum-form';
+import { ThemeToggle } from '@/components/theme-toggle';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { requireAdmin } from '@/lib/require-admin';
@@ -39,6 +47,7 @@ export default async function AdminPage() {
   await requireAdmin();
   const db = getDb();
   const praktikumList = getAllPraktikum();
+  const labProfile = getLabProfileSettings();
 
   return (
     <div className="container-wide py-16">
@@ -49,14 +58,64 @@ export default async function AdminPage() {
             href="/admin/aspirasi"
             className="rounded-lg border border-ocean bg-white px-4 py-2 text-sm font-semibold text-ocean transition-colors hover:bg-[#edf5f7]"
           >
-            Dashboard Ruang Aspirasi
+            Aspiration Space Dashboard
           </Link>
+          <ThemeToggle />
           <form action={logout}>
             <Button type="submit" variant="outline">Logout</Button>
           </form>
         </div>
       </div>
       
+      <section className="mb-10 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+        <div className="mb-5">
+          <h2 className="text-xl font-semibold">Profil, Visi &amp; Misi Laboratorium</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Kelola deskripsi profil resmi, Visi, dan Misi laboratorium yang ditampilkan di halaman beranda.
+          </p>
+        </div>
+        <form action={updateLabProfile} className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5">
+          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+            Profil Laboratorium (Ringkasan)
+            <textarea
+              name="profileSummary"
+              rows={3}
+              maxLength={2000}
+              defaultValue={labProfile.profileSummary}
+              placeholder="Kosongkan jika ingin menampilkan ringkasan bawaan laboratorium."
+              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-ink focus:border-ocean focus:outline-none"
+            />
+          </label>
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+              Visi Laboratorium
+              <textarea
+                name="vision"
+                rows={4}
+                maxLength={1500}
+                defaultValue={labProfile.vision}
+                placeholder="Masukkan pernyataan resmi Visi PNS Lab..."
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-ink focus:border-ocean focus:outline-none"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+              Misi Laboratorium (Pisahkan tiap poin per baris)
+              <textarea
+                name="mission"
+                rows={4}
+                maxLength={2500}
+                defaultValue={labProfile.mission}
+                placeholder="Masukkan poin-poin resmi Misi PNS Lab (satu poin per baris)..."
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal text-ink focus:border-ocean focus:outline-none"
+              />
+            </label>
+          </div>
+          <div>
+            <Button type="submit" size="sm">Simpan Profil, Visi &amp; Misi</Button>
+          </div>
+        </form>
+      </section>
+
       <section className="mb-10 rounded-2xl border border-slate-200 bg-slate-50 p-6">
         <div className="mb-5">
           <h2 className="text-xl font-semibold">Lab Organization</h2>

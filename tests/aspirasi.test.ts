@@ -14,12 +14,15 @@ import {
   validateAspirationSubmission,
 } from '../lib/aspiration-validation';
 import {
+  checkAndRecordRateLimit,
   createAspirationSubmission,
   getAspirationDetailForAdmin,
   listAspirationsForAdmin,
+  lookupAspirationStatusByReferenceCode,
   updateAspirationByAdmin,
 } from '../lib/aspirations-db';
 import { GET as publicGetAspirasi } from '../app/api/aspirasi/route';
+import { POST as publicLookupStatus } from '../app/api/aspirasi/status/route';
 
 process.env.ADMIN_SESSION_SECRET =
   process.env.ADMIN_SESSION_SECRET || 'test-secret-key-at-least-32-characters-long';
@@ -243,5 +246,75 @@ test('Anonymous identity handling, duplicate prevention, rate limiting, and stat
     }
   } finally {
     cleanupTestAspirations(prefix);
+  }
+});
+
+test('Public status lookup: returns only status/response without leaking content or internal notes', async () => {
+  const prefix = '[TEST-STATUS]';
+  cleanupTestAspirations(prefix);
+  sqlite.prepare("DELETE FROM security_rate_limits WHERE scope = 'aspiration_status_lookup'").run();
+
+  try {
+    const input = validateAspirationSubmission({
+      category: 'Akademik & Praktikum',
+      title: `${prefix} Rahasia Judul`,
+      details: 'Detail sensitif yang tidak boleh muncul di halaman cek status publik.',
+      isAnonymous: false,
+      submitterName: 'Pengirim Uji',
+      submitterContact: 'pengirim@example.com',
+    });
+    const created = createAspirationSubmission(input.data!, '10.0.0.9');
+    assert.equal(created.ok, true);
+    if (!created.ok) return;
+
+    const list = listAspirationsForAdmin({ q: prefix, page: 1, pageSize: 5 });
+    const item = list.items[0];
+    updateAspirationByAdmin(
+      item.id,
+      {
+        status: 'Selesai',
+        internalNotes: 'Catatan internal rahasia admin.',
+        publicResponse: 'Permintaan sudah ditindaklanjuti.',
+      },
+      'admin',
+    );
+
+    const directLookup = lookupAspirationStatusByReferenceCode(created.referenceCode);
+    assert.ok(directLookup);
+    assert.equal(directLookup.status, 'Selesai');
+    assert.equal(directLookup.publicResponse, 'Permintaan sudah ditindaklanjuti.');
+    assert.equal('title' in directLookup, false);
+    assert.equal('details' in directLookup, false);
+    assert.equal('internalNotes' in directLookup, false);
+    assert.equal('submitterContact' in directLookup, false);
+
+    const req = new NextRequest('http://localhost:3002/api/aspirasi/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.99' },
+      body: JSON.stringify({ referenceCode: created.referenceCode }),
+    });
+    const res = await publicLookupStatus(req);
+    assert.equal(res.status, 200);
+    const json = (await res.json()) as Record<string, unknown>;
+    assert.equal(json.status, 'Selesai');
+    assert.equal(json.internalNotes, undefined);
+    assert.equal(json.details, undefined);
+
+    const badReq = new NextRequest('http://localhost:3002/api/aspirasi/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.99' },
+      body: JSON.stringify({ referenceCode: 'BAD-CODE' }),
+    });
+    const badRes = await publicLookupStatus(badReq);
+    assert.equal(badRes.status, 400);
+
+    // Rate limit check helper
+    for (let i = 0; i < 3; i++) {
+      assert.equal(checkAndRecordRateLimit('test_scope', '10.0.0.55', 3, 60_000), true);
+    }
+    assert.equal(checkAndRecordRateLimit('test_scope', '10.0.0.55', 3, 60_000), false);
+  } finally {
+    cleanupTestAspirations(prefix);
+    sqlite.prepare("DELETE FROM security_rate_limits WHERE scope IN ('aspiration_status_lookup', 'test_scope')").run();
   }
 });

@@ -14,9 +14,14 @@ import {
 } from 'lucide-react';
 import {
   ASPIRATION_CATEGORIES,
+  ASPIRATION_CATEGORY_LABELS,
   ASPIRATION_LIMITS,
   ASPIRATION_ROLES,
+  ASPIRATION_ROLE_LABELS,
   ASPIRATION_STATUSES,
+  ASPIRATION_STATUS_LABELS,
+  type AspirationCategory,
+  type AspirationRole,
   type AspirationStatus,
 } from '@/lib/aspiration-validation';
 import type {
@@ -31,16 +36,25 @@ interface AdminAspirasiDashboardProps {
 }
 
 const STATUS_BADGE_STYLES: Record<AspirationStatus, string> = {
-  Baru: 'border-sky-200 bg-sky-50 text-sky-800',
-  Ditinjau: 'border-amber-200 bg-amber-50 text-amber-800',
-  Diproses: 'border-indigo-200 bg-indigo-50 text-indigo-800',
-  Selesai: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  Baru: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200',
+  Ditinjau: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200',
+  Diproses: 'border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200',
+  Selesai: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200',
 };
 
-function formatRoleLabel(role: string | null, roleOther: string | null): string {
-  if (!role) return 'Tidak disebutkan';
-  if (role === 'Lainnya' && roleOther) return `Lainnya (${roleOther})`;
-  return role;
+function formatRoleLabel(role: AspirationRole | null, roleOther: string | null): string {
+  if (!role) return 'Not specified';
+  const label = ASPIRATION_ROLE_LABELS[role] ?? role;
+  if (role === 'Lainnya' && roleOther) return `${label} (${roleOther})`;
+  return label;
+}
+
+function formatCategoryLabel(category: AspirationCategory): string {
+  return ASPIRATION_CATEGORY_LABELS[category] ?? category;
+}
+
+function formatStatusLabel(status: string): string {
+  return ASPIRATION_STATUS_LABELS[status as AspirationStatus] ?? status;
 }
 
 export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardProps) {
@@ -96,13 +110,13 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
           cache: 'no-store',
         });
         if (!res.ok) {
-          throw new Error('Gagal memuat daftar aspirasi.');
+          throw new Error('Failed to load aspirations.');
         }
         const json = (await res.json()) as AdminAspirationListResult;
         setData(json);
         setPage(json.pagination.page);
       } catch {
-        setListError('Gagal memuat daftar aspirasi. Pastikan sesi admin masih aktif.');
+        setListError('Failed to load submissions. Ensure your admin session is active.');
       } finally {
         setIsLoadingList(false);
       }
@@ -119,7 +133,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
         cache: 'no-store',
       });
       if (!res.ok) {
-        throw new Error('Gagal memuat detail aspirasi.');
+        throw new Error('Failed to load details.');
       }
       const json = (await res.json()) as {
         item: MaskedAspirationRecord;
@@ -130,7 +144,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
       setEditInternalNotes(json.item.internalNotes ?? '');
       setEditPublicResponse(json.item.publicResponse ?? '');
     } catch {
-      setDetailError('Gagal memuat detail aspirasi.');
+      setDetailError('Failed to load submission details.');
     } finally {
       setIsLoadingDetail(false);
     }
@@ -198,14 +212,14 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
         error?: string;
       };
       if (!res.ok || !json.item || !json.history) {
-        setDetailError(json.error || 'Gagal menyimpan pembaruan.');
+        setDetailError(json.error || 'Failed to save changes.');
         return;
       }
       setDetail({ item: json.item, history: json.history });
-      setSaveMessage('Perubahan status dan catatan berhasil disimpan.');
+      setSaveMessage('Status, notes, and response updated successfully.');
       await fetchList(page);
     } catch {
-      setDetailError('Terjadi kendala saat menyimpan perubahan.');
+      setDetailError('Error occurred while saving changes.');
     } finally {
       setIsSaving(false);
     }
@@ -213,12 +227,12 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
 
   const roleFilterEntries: { label: string; value: string; count: number }[] = [
     ...ASPIRATION_ROLES.map((r) => ({
-      label: r,
+      label: ASPIRATION_ROLE_LABELS[r],
       value: r,
       count: data.roleCounts[r] ?? 0,
     })),
     {
-      label: 'Tidak disebutkan',
+      label: 'Not specified',
       value: 'UNSPECIFIED',
       count: data.roleCounts['Tidak disebutkan'] ?? 0,
     },
@@ -227,13 +241,13 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
   return (
     <div className="space-y-6">
       {/* Status Summary Counts */}
-      <section aria-label="Ringkasan status aspirasi" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <section aria-label="Aspiration status summary" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
-          { label: 'Total Aspirasi', value: data.counts.total, filter: 'ALL' },
-          { label: 'Baru', value: data.counts.Baru, filter: 'Baru' },
-          { label: 'Ditinjau', value: data.counts.Ditinjau, filter: 'Ditinjau' },
-          { label: 'Diproses', value: data.counts.Diproses, filter: 'Diproses' },
-          { label: 'Selesai', value: data.counts.Selesai, filter: 'Selesai' },
+          { label: 'Total Submissions', value: data.counts.total, filter: 'ALL' },
+          { label: 'New', value: data.counts.Baru, filter: 'Baru' },
+          { label: 'Under Review', value: data.counts.Ditinjau, filter: 'Ditinjau' },
+          { label: 'In Progress', value: data.counts.Diproses, filter: 'Diproses' },
+          { label: 'Resolved', value: data.counts.Selesai, filter: 'Selesai' },
         ].map((card) => (
           <button
             key={card.label}
@@ -257,12 +271,12 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
 
       {/* Authoritative Backend Role Summary */}
       <section
-        aria-label="Ringkasan berdasarkan peran pengirim"
+        aria-label="Summary by submitter role"
         className="rounded-xl border border-slate-200 bg-white p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
-            Ringkasan Peran Pengirim (Deklarasi Mandiri · Data Server)
+            Submitter Role Breakdown (Self-Declared · Server Totals)
           </h2>
           {submitterRole !== 'ALL' && (
             <button
@@ -270,10 +284,11 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               onClick={() => {
                 setSubmitterRole('ALL');
                 setPage(1);
+                void fetchList(1, { submitterRole: 'ALL' });
               }}
               className="text-xs font-semibold text-ocean hover:underline"
             >
-              Tampilkan Semua Peran
+              Show All Roles
             </button>
           )}
         </div>
@@ -313,13 +328,13 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
       >
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
           <Filter size={14} aria-hidden="true" />
-          <span>Pencarian &amp; Filter</span>
+          <span>Search &amp; Filters</span>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
             <label htmlFor="filter-q" className="sr-only">
-              Cari kode referensi, judul, atau isi
+              Search reference code, title, or details
             </label>
             <Search
               size={15}
@@ -331,14 +346,14 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari kode, judul, atau isi..."
+              placeholder="Search code, title, or details..."
               className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             />
           </div>
 
           <div>
             <label htmlFor="filter-category" className="sr-only">
-              Filter kategori
+              Filter category
             </label>
             <select
               id="filter-category"
@@ -346,10 +361,10 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             >
-              <option value="ALL">Semua Kategori</option>
+              <option value="ALL">All Categories</option>
               {ASPIRATION_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
-                  {cat}
+                  {ASPIRATION_CATEGORY_LABELS[cat]}
                 </option>
               ))}
             </select>
@@ -365,10 +380,10 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               onChange={(e) => setStatus(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             >
-              <option value="ALL">Semua Status</option>
+              <option value="ALL">All Statuses</option>
               {ASPIRATION_STATUSES.map((st) => (
                 <option key={st} value={st}>
-                  {st}
+                  {ASPIRATION_STATUS_LABELS[st]}
                 </option>
               ))}
             </select>
@@ -376,7 +391,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
 
           <div>
             <label htmlFor="filter-role" className="sr-only">
-              Filter peran pengirim
+              Filter submitter role
             </label>
             <select
               id="filter-role"
@@ -384,13 +399,13 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               onChange={(e) => setSubmitterRole(e.target.value)}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             >
-              <option value="ALL">Semua Peran Pengirim</option>
+              <option value="ALL">All Submitter Roles</option>
               {ASPIRATION_ROLES.map((role) => (
                 <option key={role} value={role}>
-                  {role}
+                  {ASPIRATION_ROLE_LABELS[role]}
                 </option>
               ))}
-              <option value="UNSPECIFIED">Tidak disebutkan</option>
+              <option value="UNSPECIFIED">Not specified</option>
             </select>
           </div>
         </div>
@@ -398,7 +413,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
         <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-              <span>Dari:</span>
+              <span>From:</span>
               <input
                 type="date"
                 value={dateFrom}
@@ -407,7 +422,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               />
             </label>
             <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-              <span>Sampai:</span>
+              <span>To:</span>
               <input
                 type="date"
                 value={dateTo}
@@ -416,15 +431,15 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               />
             </label>
             <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
-              <span>Urutkan:</span>
+              <span>Sort:</span>
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as 'newest' | 'oldest' | 'status')}
                 className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-ink focus:border-ocean focus:outline-none"
               >
-                <option value="newest">Terbaru</option>
-                <option value="oldest">Terlama</option>
-                <option value="status">Prioritas Status</option>
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="status">Status Priority</option>
               </select>
             </label>
           </div>
@@ -434,7 +449,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               Reset
             </Button>
             <Button type="submit" size="sm" disabled={isLoadingList}>
-              {isLoadingList ? 'Memuat...' : 'Terapkan Filter'}
+              {isLoadingList ? 'Loading...' : 'Apply Filters'}
             </Button>
           </div>
         </div>
@@ -452,20 +467,19 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
 
       {/* Master-Detail View */}
       <div className="grid gap-6 lg:grid-cols-[1.05fr_1fr] lg:items-start">
-        {/* List Column */}
         <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <h2 className="text-sm font-semibold text-ink">
-              Daftar Aspirasi ({data.pagination.totalFiltered})
+              Submissions ({data.pagination.totalFiltered})
             </h2>
             <span className="text-xs text-slate-500">
-              Hal. {data.pagination.page} / {data.pagination.totalPages}
+              Page {data.pagination.page} / {data.pagination.totalPages}
             </span>
           </div>
 
           {data.items.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">
-              Tidak ada aspirasi yang sesuai dengan kriteria pencarian saat ini.
+              No submissions match the current filter criteria.
             </div>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -477,7 +491,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                       type="button"
                       onClick={() => setSelectedId(item.id)}
                       className={`w-full px-4 py-3.5 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ocean ${
-                        isSelected ? 'bg-[#f0f6f8]' : 'hover:bg-slate-50'
+                        isSelected ? 'bg-[#f0f6f8] dark:bg-[#192b3b]' : 'hover:bg-slate-50 dark:hover:bg-[#13212d]'
                       }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -489,20 +503,20 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                             STATUS_BADGE_STYLES[item.status]
                           }`}
                         >
-                          {item.status}
+                          {formatStatusLabel(item.status)}
                         </span>
                       </div>
                       <p className="mt-1.5 text-sm font-semibold text-ink line-clamp-1">
                         {item.title}
                       </p>
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                        <span>{item.category}</span>
+                        <span>{formatCategoryLabel(item.category)}</span>
                         <span>·</span>
-                        <span>{item.isAnonymous ? 'Anonim' : item.submitterDisplay}</span>
+                        <span>{item.isAnonymous ? 'Anonymous' : item.submitterDisplay}</span>
                         <span>·</span>
                         <span>{formatRoleLabel(item.submitterRole, item.submitterRoleOther)}</span>
                         <span>·</span>
-                        <span>{new Date(item.createdAt).toLocaleDateString('id-ID')}</span>
+                        <span>{new Date(item.createdAt).toLocaleDateString('en-US')}</span>
                       </div>
                     </button>
                   </li>
@@ -511,7 +525,6 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
             </ul>
           )}
 
-          {/* Server-side Pagination */}
           <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
             <Button
               type="button"
@@ -521,10 +534,10 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               onClick={() => void fetchList(page - 1)}
             >
               <ChevronLeft size={14} aria-hidden="true" />
-              Sebelumnya
+              Previous
             </Button>
             <span className="text-xs font-medium text-slate-600">
-              Halaman {data.pagination.page} dari {data.pagination.totalPages}
+              Page {data.pagination.page} of {data.pagination.totalPages}
             </span>
             <Button
               type="button"
@@ -533,23 +546,22 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
               disabled={page >= data.pagination.totalPages || isLoadingList}
               onClick={() => void fetchList(page + 1)}
             >
-              Berikutnya
+              Next
               <ChevronRight size={14} aria-hidden="true" />
             </Button>
           </div>
         </section>
 
-        {/* Detail Column */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
           {isLoadingDetail ? (
-            <p className="text-sm text-slate-500">Memuat detail aspirasi...</p>
+            <p className="text-sm text-slate-500">Loading submission details...</p>
           ) : detailError ? (
             <div role="alert" className="text-sm text-red-600">
               {detailError}
             </div>
           ) : !detail ? (
             <p className="text-sm text-slate-500">
-              Pilih salah satu aspirasi dari daftar untuk melihat detail dan memperbarui status.
+              Select a submission from the list to review details and update its status.
             </p>
           ) : (
             <div className="space-y-6">
@@ -563,56 +575,53 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                       STATUS_BADGE_STYLES[detail.item.status]
                     }`}
                   >
-                    {detail.item.status}
+                    {formatStatusLabel(detail.item.status)}
                   </span>
                 </div>
                 <h3 className="mt-2 text-lg font-semibold text-ink">{detail.item.title}</h3>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-                  <span>Kategori: {detail.item.category}</span>
+                  <span>Category: {formatCategoryLabel(detail.item.category)}</span>
                   <span>
-                    Peran (deklarasi mandiri):{' '}
+                    Role (self-declared):{' '}
                     {formatRoleLabel(detail.item.submitterRole, detail.item.submitterRoleOther)}
                   </span>
-                  <span>Masuk: {new Date(detail.item.createdAt).toLocaleString('id-ID')}</span>
+                  <span>Submitted: {new Date(detail.item.createdAt).toLocaleString('en-US')}</span>
                 </div>
               </div>
 
-              {/* Masked Submitter Identity */}
               <div className="rounded-lg border border-slate-200 bg-[#f8faf9] p-3.5 text-xs">
                 <div className="flex items-center gap-2 font-semibold text-ink">
                   {detail.item.isAnonymous ? (
                     <>
                       <UserX size={15} className="text-slate-500" aria-hidden="true" />
-                      <span>Pengirim Anonim (Identitas &amp; kontak disembunyikan)</span>
+                      <span>Anonymous Submitter (Identity &amp; contact masked)</span>
                     </>
                   ) : (
                     <>
                       <UserCheck size={15} className="text-ocean" aria-hidden="true" />
-                      <span>Pengirim: {detail.item.submitterDisplay}</span>
+                      <span>Submitter: {detail.item.submitterDisplay}</span>
                     </>
                   )}
                 </div>
                 {!detail.item.isAnonymous && detail.item.submitterContact && (
-                  <p className="mt-1 text-slate-600">Kontak: {detail.item.submitterContact}</p>
+                  <p className="mt-1 text-slate-600">Contact: {detail.item.submitterContact}</p>
                 )}
               </div>
 
-              {/* Content Body */}
               <div>
                 <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
-                  Isi Aspirasi
+                  Submission Details
                 </h4>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink">
                   {detail.item.details}
                 </p>
               </div>
 
-              {/* Status & Notes Form */}
               <form onSubmit={handleSaveUpdate} className="space-y-4 border-t border-slate-100 pt-5">
                 {saveMessage && (
                   <div
                     role="status"
-                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800"
+                    className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200"
                   >
                     {saveMessage}
                   </div>
@@ -620,7 +629,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
 
                 <div>
                   <label htmlFor="detail-status" className="block text-xs font-semibold text-slate-700">
-                    Status Penanganan
+                    Review Status
                   </label>
                   <select
                     id="detail-status"
@@ -630,7 +639,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                   >
                     {ASPIRATION_STATUSES.map((st) => (
                       <option key={st} value={st}>
-                        {st}
+                        {ASPIRATION_STATUS_LABELS[st]}
                       </option>
                     ))}
                   </select>
@@ -642,7 +651,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                     className="flex items-center gap-1.5 text-xs font-semibold text-slate-700"
                   >
                     <Shield size={13} className="text-slate-500" aria-hidden="true" />
-                    <span>Catatan Internal Admin (Privat · Tidak Terlihat Pengirim)</span>
+                    <span>Internal Admin Notes (Private · Never visible to submitters)</span>
                   </label>
                   <textarea
                     id="detail-internal-notes"
@@ -650,7 +659,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                     value={editInternalNotes}
                     onChange={(e) => setEditInternalNotes(e.target.value)}
                     maxLength={ASPIRATION_LIMITS.notesMax}
-                    placeholder="Catat hasil investigasi internal atau koordinasi antar-asisten..."
+                    placeholder="Record internal investigation findings or coordination notes..."
                     className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-ink focus:border-ocean focus:bg-white focus:outline-none focus:ring-2 focus:ring-ocean/20"
                   />
                 </div>
@@ -660,7 +669,7 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                     htmlFor="detail-public-response"
                     className="block text-xs font-semibold text-slate-700"
                   >
-                    Tanggapan Resmi untuk Pengirim (Terpisah dari Catatan Internal)
+                    Official Response for Submitter (Separated from Internal Notes)
                   </label>
                   <textarea
                     id="detail-public-response"
@@ -668,21 +677,20 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                     value={editPublicResponse}
                     onChange={(e) => setEditPublicResponse(e.target.value)}
                     maxLength={ASPIRATION_LIMITS.responseMax}
-                    placeholder="Ringkasan tindak lanjut resmi dari laboratorium..."
+                    placeholder="Summary of lab action visible when tracking reference code..."
                     className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
                   />
                 </div>
 
                 <Button type="submit" size="sm" disabled={isSaving} className="rounded-lg">
-                  {isSaving ? 'Menyimpan...' : 'Simpan Pembaruan'}
+                  {isSaving ? 'Saving...' : 'Save Changes'}
                 </Button>
               </form>
 
-              {/* Status Audit History */}
               <div className="border-t border-slate-100 pt-5">
                 <h4 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">
                   <Clock size={13} aria-hidden="true" />
-                  <span>Riwayat Status</span>
+                  <span>Status History</span>
                 </h4>
                 <ul className="mt-3 space-y-2.5">
                   {detail.history.map((entry) => (
@@ -693,16 +701,16 @@ export function AdminAspirasiDashboard({ initialData }: AdminAspirasiDashboardPr
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-ink">
                           {entry.previousStatus
-                            ? `${entry.previousStatus} → ${entry.newStatus}`
-                            : entry.newStatus}
+                            ? `${formatStatusLabel(entry.previousStatus)} → ${formatStatusLabel(entry.newStatus)}`
+                            : formatStatusLabel(entry.newStatus)}
                         </span>
                         <span className="font-mono text-[11px] text-slate-500">
-                          {new Date(entry.createdAt).toLocaleString('id-ID')}
+                          {new Date(entry.createdAt).toLocaleString('en-US')}
                         </span>
                       </div>
                       {entry.note && <p className="mt-1 text-slate-600">{entry.note}</p>}
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                        Aktor: {entry.actor}
+                        Actor: {entry.actor}
                       </p>
                     </li>
                   ))}

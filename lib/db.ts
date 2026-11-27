@@ -364,3 +364,39 @@ export function saveDb(data: LabDatabase): void {
 
   syncTransaction();
 }
+
+export interface LabProfileSettings {
+  profileSummary: string;
+  vision: string;
+  mission: string;
+}
+
+export function getLabProfileSettings(): LabProfileSettings {
+  const rows = sqlite
+    .prepare("SELECT key, value FROM site_settings WHERE key IN ('lab_profile_summary', 'lab_vision', 'lab_mission')")
+    .all() as { key: string; value: string }[];
+
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  return {
+    profileSummary: map.get('lab_profile_summary') ?? '',
+    vision: map.get('lab_vision') ?? '',
+    mission: map.get('lab_mission') ?? '',
+  };
+}
+
+export function saveLabProfileSettings(settings: LabProfileSettings): void {
+  const nowIso = new Date().toISOString();
+  const upsert = sqlite.prepare(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  );
+
+  const tx = sqlite.transaction(() => {
+    upsert.run('lab_profile_summary', settings.profileSummary, nowIso);
+    upsert.run('lab_vision', settings.vision, nowIso);
+    upsert.run('lab_mission', settings.mission, nowIso);
+  });
+
+  tx();
+}
