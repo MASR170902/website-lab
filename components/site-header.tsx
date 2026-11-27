@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { Menu, X } from "lucide-react";
 
@@ -11,12 +12,14 @@ const navigation = [
   { label: "Publications", href: "/#publications" },
   { label: "Team", href: "/#team" },
   { label: "News & Events", href: "/#news" },
+  { label: "Aspirasi", href: "/aspirasi" },
   { label: "Contact", href: "/#contact" },
 ];
 
 const getSectionId = (href: string) => href.replace(/^\/?#/, "");
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
@@ -88,7 +91,9 @@ export function SiteHeader() {
           {navigation.map((item) => {
             const sectionId = getSectionId(item.href);
             const isContact = sectionId === "contact";
-            const isActive = activeSection === sectionId;
+            const isRouteMatch =
+              item.href.startsWith("/") && !item.href.startsWith("/#") && pathname.startsWith(item.href);
+            const isActive = isRouteMatch || (pathname === "/" && activeSection === sectionId);
 
             return (
               <a

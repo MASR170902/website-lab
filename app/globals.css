@@ -64,7 +64,16 @@ a {
 }
 
 .section-space {
-  padding-block: 104px;
+  padding-block: 72px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #176b87;
+  outline-offset: 2px;
 }
 
 .hero-photo {
@@ -129,11 +138,11 @@ a {
 
 @media (max-width: 767px) {
   .container-wide {
-    width: min(100% - 36px, 560px);
+    width: min(100% - 32px, 560px);
   }
 
   .section-space {
-    padding-block: 76px;
+    padding-block: 52px;
   }
 }
 

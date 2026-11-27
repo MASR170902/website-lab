@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NextRequest } from 'next/server';
+import { sqlite } from '../lib/drizzle';
+import {
+  createAdminSession,
+  getAdminSession,
+} from '../lib/session';
+import { checkAdminRole } from '../lib/require-admin';
+import { proxy } from '../proxy';
+import {
+  ASPIRATION_ROLES,
+  validateAdminAspirationUpdate,
+  validateAspirationSubmission,
+} from '../lib/aspiration-validation';
+import {
+  createAspirationSubmission,
+  getAspirationDetailForAdmin,
+  listAspirationsForAdmin,
+  updateAspirationByAdmin,
+} from '../lib/aspirations-db';
+import { GET as publicGetAspirasi } from '../app/api/aspirasi/route';
+
+process.env.ADMIN_SESSION_SECRET =
+  process.env.ADMIN_SESSION_SECRET || 'test-secret-key-at-least-32-characters-long';
+
+function cleanupTestAspirations(prefix: string) {
+  sqlite.prepare('DELETE FROM aspirations WHERE title LIKE ?').run(`${prefix}%`);
+}
+
+test('Role authorization: denies missing, tampered, and non-admin tokens by default', async () => {
+  const missing = await checkAdminRole(undefined, ['admin']);
+  assert.equal(missing.authorized, false);
+  assert.equal(missing.status, 401);
+
+  const tampered = await checkAdminRole('invalid.token.here', ['admin']);
+  assert.equal(tampered.authorized, false);
+  assert.equal(tampered.status, 401);
+
+  // Valid signature but missing/wrong role (simulated forged payload)
+  const validAdminToken = await createAdminSession('admin');
+  const [payloadB64, sigB64] = validAdminToken.split('.');
+  const decoded = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  decoded.role = 'student';
+  const alteredPayloadB64 = Buffer.from(JSON.stringify(decoded)).toString('base64url');
+  const altered = await getAdminSession(`${alteredPayloadB64}.${sigB64}`);
+  assert.equal(altered.authenticated, false);
+
+  const ok = await checkAdminRole(validAdminToken, ['admin']);
+  assert.equal(ok.authorized, true);
+  if (ok.authorized) {
+    assert.equal(ok.role, 'admin');
+  }
+});
+
+test('Proxy middleware: protects /admin and /admin/aspirasi while allowing /admin/login', async () => {
+  const unauthAdminReq = new NextRequest('http://localhost:3002/admin/aspirasi');
+  const res1 = await proxy(unauthAdminReq);
+  assert.equal(res1.status, 307);
+  assert.match(res1.headers.get('location') ?? '', /\/admin\/login$/);
+
+  const loginReq = new NextRequest('http://localhost:3002/admin/login');
+  const res2 = await proxy(loginReq);
+  assert.equal(res2.status, 200);
+
+  const token = await createAdminSession('admin');
+  const authAdminReq = new NextRequest('http://localhost:3002/admin/aspirasi', {
+    headers: { cookie: `admin_session=${token}` },
+  });
+  const res3 = await proxy(authAdminReq);
+  assert.equal(res3.status, 200);
+});
+
+test('Public-read denial: GET /api/aspirasi returns 403 Forbidden', async () => {
+  const response = await publicGetAspirasi();
+  assert.equal(response.status, 403);
+  const body = (await response.json()) as { error?: string };
+  assert.ok(body.error);
+});
+
+test('Submission validation: validates enums, lengths, honeypot, and submitterRoleOther', () => {
+  const invalid = validateAspirationSubmission({
+    category: 'Unknown',
+    title: 'abc',
+    details: 'too short',
+    isAnonymous: true,
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.fieldErrors.category);
+  assert.ok(invalid.fieldErrors.title);
+  assert.ok(invalid.fieldErrors.details);
+
+  const bot = validateAspirationSubmission({
+    category: 'Akademik & Praktikum',
+    title: 'Valid title here',
+    details: 'Valid details that are certainly longer than twenty characters.',
+    isAnonymous: true,
+    honeypot: 'http://spam.example.com',
+  });
+  assert.equal(bot.valid, false);
+  assert.ok(bot.fieldErrors.form);
+
+  // submitterRoleOther should only be stored when submitterRole === 'Lainnya'
+  const nonOtherRole = validateAspirationSubmission({
+    category: 'Akademik & Praktikum',
+    title: 'Perbaikan modul praktikum',
+    details: 'Mohon pembaruan panduan praktikum jaringan komputer semester ini.',
+    submitterRole: 'Praktikan',
+    submitterRoleOther: 'Should be ignored',
+    isAnonymous: true,
+  });
+  assert.equal(nonOtherRole.valid, true);
+  assert.equal(nonOtherRole.data?.submitterRole, 'Praktikan');
+  assert.equal(nonOtherRole.data?.submitterRoleOther, null);
+
+  const otherRole = validateAspirationSubmission({
+    category: 'Kegiatan & Riset',
+    title: 'Kolaborasi riset eksternal',
+    details: 'Kami ingin mengajukan usulan kolaborasi workshop keamanan jaringan.',
+    submitterRole: 'Lainnya',
+    submitterRoleOther: 'Peneliti Tamu',
+    isAnonymous: true,
+  });
+  assert.equal(otherRole.valid, true);
+  assert.equal(otherRole.data?.submitterRole, 'Lainnya');
+  assert.equal(otherRole.data?.submitterRoleOther, 'Peneliti Tamu');
+
+  // Ensure all 8 expected roles are valid
+  assert.equal(ASPIRATION_ROLES.length, 8);
+});
+
+test('Anonymous identity handling, duplicate prevention, rate limiting, and status history', () => {
+  const prefix = '[TEST-ASP]';
+  cleanupTestAspirations(prefix);
+
+  try {
+    // 1. Anonymous submission must strip personal name & contact even if injected
+    const anonInput = validateAspirationSubmission({
+      category: 'Keamanan & Sistem Lab',
+      title: `${prefix} Laporan Anonim`,
+      details: 'Ditemukan konfigurasi jaringan lab yang perlu diperiksa lebih lanjut.',
+      submitterRole: 'Asisten Laboratorium',
+      isAnonymous: true,
+      submitterName: 'Rahasia Nama',
+      submitterContact: 'rahasia@example.com',
+    });
+    assert.equal(anonInput.valid, true);
+    assert.equal(anonInput.data?.submitterName, null);
+    assert.equal(anonInput.data?.submitterContact, null);
+
+    const created1 = createAspirationSubmission(anonInput.data!, '10.0.0.1');
+    assert.equal(created1.ok, true);
+
+    // 2. Duplicate submission from same client must be rejected
+    const duplicate = createAspirationSubmission(anonInput.data!, '10.0.0.1');
+    assert.equal(duplicate.ok, false);
+    if (!duplicate.ok) {
+      assert.equal(duplicate.code, 'DUPLICATE');
+    }
+
+    // 3. Non-anonymous submission with no role ('Tidak disebutkan')
+    const namedInput = validateAspirationSubmission({
+      category: 'Fasilitas & Infrastruktur',
+      title: `${prefix} Permintaan Switch`,
+      details: 'Beberapa port switch di meja praktikum baris dua tidak terdeteksi link.',
+      submitterRole: '',
+      isAnonymous: false,
+      submitterName: 'Budi Santoso',
+      submitterContact: 'budi@ittelkom-pwt.ac.id',
+    });
+    assert.equal(namedInput.valid, true);
+    const created2 = createAspirationSubmission(namedInput.data!, '10.0.0.2');
+    assert.equal(created2.ok, true);
+
+    // 4. Verify backend list, roleCounts, filtering, and masked identity
+    const listAll = listAspirationsForAdmin({ q: prefix, page: 1, pageSize: 10 });
+    assert.equal(listAll.items.length, 2);
+    assert.ok(listAll.roleCounts['Asisten Laboratorium'] >= 1);
+    assert.ok(listAll.roleCounts['Tidak disebutkan'] >= 1);
+
+    const anonItem = listAll.items.find((i) => i.title === `${prefix} Laporan Anonim`)!;
+    assert.equal(anonItem.isAnonymous, true);
+    assert.equal(anonItem.submitterDisplay, 'Anonim');
+    assert.equal(anonItem.submitterContact, null);
+
+    const namedItem = listAll.items.find((i) => i.title === `${prefix} Permintaan Switch`)!;
+    assert.equal(namedItem.isAnonymous, false);
+    assert.equal(namedItem.submitterDisplay, 'Budi Santoso');
+    assert.equal(namedItem.submitterContact, 'budi@ittelkom-pwt.ac.id');
+
+    const filterUnspecified = listAspirationsForAdmin({
+      q: prefix,
+      submitterRole: 'UNSPECIFIED',
+      page: 1,
+      pageSize: 10,
+    });
+    assert.equal(filterUnspecified.items.length, 1);
+    assert.equal(filterUnspecified.items[0].id, namedItem.id);
+
+    // 5. Status transition + history + separated internalNotes vs publicResponse
+    const updateValidation = validateAdminAspirationUpdate({
+      status: 'Diproses',
+      internalNotes: 'Sudah dicek di ruang server, menunggu kabel baru.',
+      publicResponse: 'Terima kasih, laporan sedang kami tindak lanjuti.',
+    });
+    assert.equal(updateValidation.valid, true);
+
+    const updated = updateAspirationByAdmin(anonItem.id, updateValidation.data!, 'admin');
+    assert.ok(updated);
+    assert.equal(updated.item.status, 'Diproses');
+    assert.equal(updated.item.internalNotes, 'Sudah dicek di ruang server, menunggu kabel baru.');
+    assert.equal(updated.item.publicResponse, 'Terima kasih, laporan sedang kami tindak lanjuti.');
+    assert.equal(updated.history.length, 2);
+    assert.equal(updated.history[0].newStatus, 'Diproses');
+    assert.equal(updated.history[0].previousStatus, 'Baru');
+    assert.equal(updated.history[0].actor, 'admin');
+
+    const detail = getAspirationDetailForAdmin(anonItem.id);
+    assert.ok(detail);
+    assert.equal(detail.item.submitterDisplay, 'Anonim');
+
+    // 6. Rate limiting: 5 max submissions per 15 min per client IP
+    for (let i = 0; i < 4; i++) {
+      const unique = validateAspirationSubmission({
+        category: 'Lainnya',
+        title: `${prefix} Rate Test ${i}`,
+        details: `Detail laporan uji batas frekuensi pengajuan nomor ${i} untuk PNS Lab.`,
+        isAnonymous: true,
+      });
+      const res = createAspirationSubmission(unique.data!, '10.0.0.1');
+      assert.equal(res.ok, true);
+    }
+    const sixth = validateAspirationSubmission({
+      category: 'Lainnya',
+      title: `${prefix} Rate Test Over Limit`,
+      details: 'Detail laporan keenam yang seharusnya ditolak oleh pembatas frekuensi.',
+      isAnonymous: true,
+    });
+    const rateLimited = createAspirationSubmission(sixth.data!, '10.0.0.1');
+    assert.equal(rateLimited.ok, false);
+    if (!rateLimited.ok) {
+      assert.equal(rateLimited.code, 'RATE_LIMIT');
+    }
+  } finally {
+    cleanupTestAspirations(prefix);
+  }
+});

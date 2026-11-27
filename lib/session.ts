@@ -34,12 +34,20 @@ async function getSigningKey(): Promise<CryptoKey> {
   );
 }
 
-export async function createAdminSession(): Promise<string> {
+export type AdminRole = "admin";
+
+export interface AdminSessionResult {
+  authenticated: boolean;
+  role?: AdminRole;
+}
+
+export async function createAdminSession(role: AdminRole = "admin"): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const payload = JSON.stringify({
     issuedAt: now,
     expiresAt: now + SESSION_TTL_SECONDS,
     nonce: encodeBase64Url(crypto.getRandomValues(new Uint8Array(16))),
+    role,
   });
   const encodedPayload = encodeBase64Url(encoder.encode(payload));
   const signature = await crypto.subtle.sign(
@@ -51,12 +59,12 @@ export async function createAdminSession(): Promise<string> {
   return `${encodedPayload}.${encodeBase64Url(new Uint8Array(signature))}`;
 }
 
-export async function verifyAdminSession(token: string | undefined): Promise<boolean> {
-  if (!token) return false;
+export async function getAdminSession(token: string | undefined): Promise<AdminSessionResult> {
+  if (!token) return { authenticated: false };
 
   try {
     const [encodedPayload, encodedSignature, extra] = token.split(".");
-    if (!encodedPayload || !encodedSignature || extra !== undefined) return false;
+    if (!encodedPayload || !encodedSignature || extra !== undefined) return { authenticated: false };
 
     const validSignature = await crypto.subtle.verify(
       "HMAC",
@@ -64,7 +72,7 @@ export async function verifyAdminSession(token: string | undefined): Promise<boo
       asArrayBuffer(decodeBase64Url(encodedSignature)),
       encoder.encode(encodedPayload),
     );
-    if (!validSignature) return false;
+    if (!validSignature) return { authenticated: false };
 
     const payload: unknown = JSON.parse(
       new TextDecoder().decode(decodeBase64Url(encodedPayload)),
@@ -76,27 +84,41 @@ export async function verifyAdminSession(token: string | undefined): Promise<boo
       !("expiresAt" in payload) ||
       !("nonce" in payload)
     ) {
-      return false;
+      return { authenticated: false };
     }
 
     const session = payload as {
       issuedAt: unknown;
       expiresAt: unknown;
       nonce: unknown;
+      role?: unknown;
     };
     const now = Math.floor(Date.now() / 1000);
-    return (
+    const validTime =
       typeof session.issuedAt === "number" &&
       typeof session.expiresAt === "number" &&
       typeof session.nonce === "string" &&
       session.nonce.length > 0 &&
       session.issuedAt <= now &&
       session.expiresAt > now &&
-      session.expiresAt - session.issuedAt <= SESSION_TTL_SECONDS
-    );
+      session.expiresAt - session.issuedAt <= SESSION_TTL_SECONDS;
+
+    if (!validTime) return { authenticated: false };
+
+    // Explicitly require role === "admin" (defaulting legacy tokens without role to denied)
+    if (session.role !== "admin") {
+      return { authenticated: false };
+    }
+
+    return { authenticated: true, role: "admin" };
   } catch {
-    return false;
+    return { authenticated: false };
   }
+}
+
+export async function verifyAdminSession(token: string | undefined): Promise<boolean> {
+  const result = await getAdminSession(token);
+  return result.authenticated;
 }
 
 export { SESSION_TTL_SECONDS };

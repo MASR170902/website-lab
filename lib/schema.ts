@@ -55,3 +55,33 @@ export const praktikum = sqliteTable('praktikum', {
   gambar: text('gambar').notNull(),
   createdAt: text('createdAt').notNull(),
 });
+
+export const aspirations = sqliteTable('aspirations', {
+  id: text('id').primaryKey(),
+  referenceCode: text('reference_code').notNull(),
+  category: text('category').notNull(),
+  title: text('title').notNull(),
+  details: text('details').notNull(),
+  submitterRole: text('submitter_role'),
+  submitterRoleOther: text('submitter_role_other'),
+  isAnonymous: integer('is_anonymous', { mode: 'boolean' }).notNull(),
+  submitterName: text('submitter_name'),
+  submitterContact: text('submitter_contact'),
+  status: text('status').notNull(),
+  internalNotes: text('internal_notes'),
+  publicResponse: text('public_response'),
+  submissionFingerprint: text('submission_fingerprint').notNull(),
+  rateLimitHash: text('rate_limit_hash').notNull(),
+  createdAt: text('created_at').notNull(),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const aspirationHistory = sqliteTable('aspiration_history', {
+  id: text('id').primaryKey(),
+  aspirationId: text('aspiration_id').notNull(),
+  previousStatus: text('previous_status'),
+  newStatus: text('new_status').notNull(),
+  actor: text('actor').notNull(),
+  note: text('note'),
+  createdAt: text('created_at').notNull(),
+});

@@ -21,26 +21,32 @@ import { createAdminSession, SESSION_TTL_SECONDS } from '@/lib/session';
 
 export async function login(formData: FormData) {
   const password = formData.get('password');
+  const nextRaw = formData.get('next');
+  const nextPath =
+    typeof nextRaw === 'string' && nextRaw.startsWith('/admin') && !nextRaw.startsWith('//') && nextRaw !== '/admin/login'
+      ? nextRaw
+      : '/admin';
+
   if (typeof password !== 'string' || password.length === 0 || password.length > 1024) {
-    redirect('/login?error=1');
+    redirect('/admin/login?error=1');
   }
 
   let validPassword: boolean;
   try {
     validPassword = await verifyAdminPassword(password);
   } catch {
-    redirect('/login?error=configuration');
+    redirect('/admin/login?error=configuration');
   }
 
   if (!validPassword) {
-    redirect('/login?error=1');
+    redirect('/admin/login?error=1');
   }
 
   let session: string;
   try {
-    session = await createAdminSession();
+    session = await createAdminSession('admin');
   } catch {
-    redirect('/login?error=configuration');
+    redirect('/admin/login?error=configuration');
   }
 
   (await cookies()).set('admin_session', session, {
@@ -50,7 +56,7 @@ export async function login(formData: FormData) {
     path: '/',
     maxAge: SESSION_TTL_SECONDS,
   });
-  redirect('/admin');
+  redirect(nextPath);
 }
 
 export async function logout() {
@@ -61,7 +67,7 @@ export async function logout() {
     path: '/',
     maxAge: 0,
   });
-  redirect('/login');
+  redirect('/admin/login');
 }
 
 export async function addPublication(formData: FormData) {

@@ -95,8 +95,8 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="about" className="border-b border-slate-100 bg-white">
-        <div className="mx-auto w-full max-w-[1160px] px-4 min-[360px]:px-5 sm:px-6 md:px-8 py-14 sm:py-16 md:py-[84px] xl:px-0">
+      <section id="about" className="section-space border-b border-slate-100 bg-white">
+        <div className="container-wide">
           <div className="grid gap-6 sm:gap-8 md:grid-cols-[0.8fr_1.2fr] md:items-start">
             <div>
               <span className="eyebrow">Who we are</span>
@@ -405,254 +405,152 @@ export default async function Home() {
             </a>
           </div>
 
-          <div className="mt-10 rounded-2xl border border-slate-200 bg-white px-6 md:px-8">
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {publications.map((publication: any) => (
-              <article key={publication.title} className="publication-row grid gap-4 py-6 md:grid-cols-[155px_1fr_54px] md:items-center md:gap-7 md:py-7">
-                <div className="flex items-center gap-2">
-                  <span className={`rounded-md px-2.5 py-1.5 text-[9px] font-bold tracking-[0.08em] ${publication.accent}`}>
-                    {publication.type}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="max-w-[690px] text-[15px] font-semibold leading-6 text-ink md:text-base">
-                    {publication.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-5 text-slate-500">
-                    {publication.authors} <span className="mx-1.5 text-slate-300">·</span> <em>{publication.journal}</em>
+          {(() => {
+            const verifiedPublications = publications.filter(
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (pub: any) =>
+                pub.title &&
+                pub.authors &&
+                pub.journal &&
+                !(pub.authors === "PNS Lab Research Group" && ["pub-1", "pub-2", "pub-3"].includes(pub.id)),
+            );
+
+            if (verifiedPublications.length === 0) {
+              return (
+                <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center sm:px-8">
+                  <p className="text-sm font-medium text-ink">
+                    No verified publications are listed yet.
+                  </p>
+                  <p className="mt-1.5 text-xs leading-6 text-slate-500">
+                    Confirmed research papers and proceedings will be published here once verified by the lab.
                   </p>
                 </div>
-                <div className="flex items-center justify-between md:justify-end md:gap-4">
-                  <span className="text-xs font-medium text-slate-400">{publication.year}</span>
-                  <a
-                    href="mailto:lab-psd@ittelkom-pwt.ac.id?subject=Publication%20request"
-                    aria-label={`Request ${publication.title}`}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition-colors hover:border-ocean hover:text-ocean"
-                  >
-                    <ExternalLink size={15} />
-                  </a>
-                </div>
-              </article>
-            ))}
-          </div>
+              );
+            }
+
+            return (
+              <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-5 md:px-8">
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {verifiedPublications.map((publication: any) => (
+                  <article key={publication.id || publication.title} className="publication-row grid gap-4 py-6 md:grid-cols-[155px_1fr_auto] md:items-center md:gap-7 md:py-7">
+                    <div className="flex items-center gap-2">
+                      <span className={`rounded-md px-2.5 py-1.5 text-[9px] font-bold tracking-[0.08em] ${publication.accent}`}>
+                        {publication.type}
+                      </span>
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="max-w-[690px] break-words text-[15px] font-semibold leading-6 text-ink md:text-base">
+                        {publication.title}
+                      </h3>
+                      <p className="mt-2 break-words text-xs leading-5 text-slate-500">
+                        {publication.authors} <span className="mx-1.5 text-slate-300">·</span> <em>{publication.journal}</em>
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between md:justify-end md:gap-4">
+                      <span className="text-xs font-medium text-slate-500">{publication.year}</span>
+                      <a
+                        href={`mailto:lab-psd@ittelkom-pwt.ac.id?subject=${encodeURIComponent(`Publication request: ${publication.title}`)}`}
+                        aria-label={`Request ${publication.title}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-ocean hover:text-ocean"
+                      >
+                        <ExternalLink size={15} aria-hidden="true" />
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </section>
 
       <section id="team" className="section-space bg-white">
         <div className="container-wide">
-          <div className="grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:items-end">
+          <div className="grid gap-6 md:grid-cols-[0.8fr_1.2fr] md:items-end">
             <div>
               <span className="eyebrow">Organization Structure</span>
-              <h2 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-ink md:text-[42px]">
-                Lab Leadership
+              <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-ink md:text-[42px]">
+                Meet the Lab Team
               </h2>
             </div>
             <p className="max-w-[510px] text-sm leading-7 text-slate-600 md:justify-self-end sm:text-justify text-pretty">
-              Meet the people behind the Programming and Network Security Lab.
-              Leadership names and photos are maintained by the lab administrator.
+              Leadership and division records for the Programming and Network Security Lab
+              are maintained by the lab administrator.
             </p>
           </div>
 
           {(() => {
-            const groups = {
-              kaur: organizationMembers.filter((member) => member.group === "kaur"),
-              laboran: organizationMembers.filter((member) => member.group === "laboran"),
-              coordinator: organizationMembers.filter((member) => member.group === "coordinator"),
-              secretary: organizationMembers.filter((member) => member.group === "secretary"),
-              treasurer: organizationMembers.filter((member) => member.group === "treasurer"),
-              rnd: organizationMembers.filter((member) => member.group === "rnd"),
-              hrd: organizationMembers.filter((member) => member.group === "hrd"),
-              media: organizationMembers.filter((member) => member.group === "media"),
-            };
-            const ordered = (members: typeof organizationMembers) =>
-              [...members].sort((first, second) => Number(second.isLeader) - Number(first.isLeader));
-            const renderPerson = (
-              member: (typeof organizationMembers)[number],
-              group: keyof typeof groups,
-            ) => {
-              const defaultRole = member.isLeader
-                ? group === "secretary"
-                  ? "Lab Secretary"
-                  : group === "treasurer"
-                    ? "Lab Treasurer"
-                    : ["rnd", "hrd", "media"].includes(group)
-                      ? "Division Lead"
-                      : ORGANIZATION_GROUPS[group]
-                : group === "secretary"
-                  ? "Secretariat Member"
-                  : group === "treasurer"
-                    ? "Treasury Member"
-                    : "STAFF";
-              const displayRole = member.role || defaultRole;
+            const verifiedMembers = organizationMembers.filter(
+              (member) => member.name.trim().length > 0,
+            );
 
+            if (verifiedMembers.length === 0) {
               return (
-                <article
-                  key={member.id}
-                  className="flex w-[178px] shrink-0 flex-col items-center rounded-xl border border-slate-200 bg-white px-4 pb-4 pt-5 text-center shadow-[0_5px_18px_rgba(23,43,58,0.05)] transition-all hover:-translate-y-1 hover:border-[#bddbc9] hover:shadow-[0_10px_24px_rgba(23,43,58,0.1)]"
-                >
-                  <div className="relative mb-3 h-[76px] w-[76px] rounded-full bg-gradient-to-br from-[#176b87] via-[#50a979] to-[#b7d9c4] p-[3px] shadow-[0_8px_20px_rgba(23,107,135,0.18)]">
-                    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[3px] border-white bg-[#f1f6f4]">
-                      {member.photo ? (
-                        <Image src={member.photo} alt={`Foto ${member.name || displayRole}`} fill sizes="76px" className="object-cover" unoptimized />
-                      ) : (
-                        <UserRound size={34} strokeWidth={1.4} className="text-[#8ba69a]" />
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ocean">
-                    {displayRole}
+                <div className="mt-8 rounded-2xl border border-slate-200 bg-[#f8faf9] px-6 py-8 text-center sm:px-8">
+                  <p className="text-sm font-semibold text-ink">Meet the Lab Team</p>
+                  <p className="mt-1.5 text-xs leading-6 text-slate-600">
+                    Team information will be updated when confirmed.
                   </p>
-                  <p className={`mt-1 text-xs leading-5 ${member.name ? "text-slate-600" : "text-slate-400"}`}>
-                    {member.name || "Member name"}
-                  </p>
-                </article>
+                </div>
               );
-            };
-            const groupWidths = (
-              lists: (typeof organizationMembers)[],
-            ) =>
-              lists.map((members) =>
-                Math.max(250, ordered(members).length * 178 + Math.max(0, ordered(members).length - 1) * 12 + 32),
-              );
-            const renderGroupPanel = (
-              group: keyof typeof groups,
-              members: typeof organizationMembers,
-            ) => {
-              const sortedMembers = ordered(members);
-              const leader = sortedMembers.find((member) => member.isLeader);
-              const staff = sortedMembers.filter((member) => !member.isLeader);
-              const hasStaffTree = ["rnd", "hrd", "media"].includes(group);
-              const groupTitle = leader?.groupTitle || members.find((m) => m.groupTitle)?.groupTitle || ORGANIZATION_GROUPS[group];
+            }
 
-              return (
-                <section
-                  className="relative rounded-2xl border border-slate-200 bg-[#f8faf9] p-4 shadow-[0_8px_24px_rgba(23,43,58,0.05)]"
-                  style={{ width: groupWidths([members])[0] }}
-                >
-                  <h3 className="mb-3 text-center text-xs font-semibold uppercase tracking-[0.08em] text-ink">
-                    {groupTitle}
-                  </h3>
-                  {hasStaffTree ? (
-                    <div className="flex flex-col items-center">
-                      {leader && renderPerson(leader, group)}
-                      {staff.length > 0 && (
-                        <div
-                          className="relative mt-0 grid w-max items-start pt-8"
-                          style={{
-                            gridTemplateColumns: `repeat(${staff.length}, 178px)`,
-                            columnGap: "12px",
-                          }}
-                        >
-                          {staff.length > 1 && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute top-4 h-[2px] bg-[#94a3b8]"
-                              style={{
-                                left: "89px",
-                                right: "89px",
-                              }}
-                            />
-                          )}
-                          {staff.map((member) => (
-                            <div key={member.id} className="relative">
-                              <span
-                                aria-hidden="true"
-                                className="absolute left-1/2 top-[-32px] h-8 w-[2px] -translate-x-1/2 bg-[#94a3b8]"
-                              />
-                              {renderPerson(member, group)}
-                            </div>
-                          ))}
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-1/2 top-0 h-4 w-[2px] -translate-x-1/2 bg-[#94a3b8]"
-                          />
-                        </div>
-                      )}
-                      {!leader && staff.length === 0 && (
-                        <p className="w-[210px] py-6 text-center text-xs text-slate-400">
-                          No members added yet
-                        </p>
-                      )}
-                    </div>
-                  ) : members.length ? (
-                    <div className="flex w-full justify-center gap-3">
-                      {sortedMembers.map((member) => renderPerson(member, group))}
-                    </div>
-                  ) : (
-                    <p className="w-[210px] py-6 text-center text-xs text-slate-400">
-                      No members added yet
-                    </p>
-                  )}
-                </section>
-              );
+            const getDisplayRole = (member: (typeof organizationMembers)[number]) => {
+              if (member.role) return member.role;
+              if (member.isLeader) {
+                if (member.group === "secretary") return "Lab Secretary";
+                if (member.group === "treasurer") return "Lab Treasurer";
+                if (["rnd", "hrd", "media"].includes(member.group)) return "Division Lead";
+                return ORGANIZATION_GROUPS[member.group];
+              }
+              if (member.group === "secretary") return "Secretariat Member";
+              if (member.group === "treasurer") return "Treasury Member";
+              return "Staff";
             };
-            const sideLists = [groups.secretary, groups.treasurer];
-            const sideWidths = groupWidths(sideLists);
-            const sideColumnWidth = Math.max(...sideWidths);
-            const sideTotalWidth = sideColumnWidth * 2 + 250 + 48;
-            const sideBranchLeft = `${(sideColumnWidth / 2 / sideTotalWidth) * 100}%`;
-            const sideBranchRight = sideBranchLeft;
-            const divisionGroups = [
-              ["rnd", groups.rnd],
-              ["hrd", groups.hrd],
-              ["media", groups.media],
-            ] as const;
-            const divisionWidths = groupWidths(divisionGroups.map(([, members]) => members));
-            const divisionTotalWidth = divisionWidths.reduce((total, width) => total + width, 0) + 48;
-            const divisionBranchLeft = `${(divisionWidths[0] / 2 / divisionTotalWidth) * 100}%`;
-            const divisionBranchRight = `${(divisionWidths[2] / 2 / divisionTotalWidth) * 100}%`;
+
+            const sortedVerified = [...verifiedMembers].sort(
+              (a, b) => Number(b.isLeader) - Number(a.isLeader),
+            );
 
             return (
-              <div className="mt-12 overflow-x-auto pb-4">
-                <div className="mx-auto flex w-max min-w-full flex-col items-center px-4">
-                  {groups.kaur[0] && renderPerson(groups.kaur[0], "kaur")}
-                  <div aria-hidden="true" className="h-8 w-px bg-gradient-to-b from-[#50a979] to-slate-300" />
-                  {groups.laboran[0] && renderPerson(groups.laboran[0], "laboran")}
-                  <div aria-hidden="true" className="h-8 w-px bg-gradient-to-b from-[#50a979] to-slate-300" />
-                  {groups.coordinator[0] && renderPerson(groups.coordinator[0], "coordinator")}
+              <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {sortedVerified.map((member) => {
+                  const displayRole = getDisplayRole(member);
+                  const groupLabel = member.groupTitle || ORGANIZATION_GROUPS[member.group];
 
-                  <div
-                    className="relative mt-8 grid w-max items-start gap-6"
-                    style={{ gridTemplateColumns: `${sideColumnWidth}px 250px ${sideColumnWidth}px` }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 z-0 h-[2px] bg-[#94a3b8]"
-                      style={{ left: sideBranchLeft, right: sideBranchRight }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-1/2 z-0 w-[2px] -translate-x-1/2 bg-[#94a3b8]"
-                      style={{ top: -32, bottom: -49 }}
-                    />
-                    <div className="relative z-10 flex justify-center pt-8">
-                      <span aria-hidden="true" className="absolute left-1/2 top-0 h-8 w-[2px] -translate-x-1/2 bg-[#94a3b8]" />
-                      {renderGroupPanel("secretary", groups.secretary)}
-                    </div>
-                    <div className="w-[250px] shrink-0" aria-hidden="true" />
-                    <div className="relative z-10 flex justify-center pt-8">
-                      <span aria-hidden="true" className="absolute left-1/2 top-0 h-8 w-[2px] -translate-x-1/2 bg-[#94a3b8]" />
-                      {renderGroupPanel("treasurer", groups.treasurer)}
-                    </div>
-                  </div>
-
-                  <div
-                    className="relative mt-12 grid w-max grid-flow-col auto-cols-max gap-6"
-                    style={{ gridTemplateColumns: divisionWidths.map((width) => `${width}px`).join(" ") }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 z-0 h-[2px] bg-[#94a3b8]"
-                      style={{ left: divisionBranchLeft, right: divisionBranchRight }}
-                    />
-                    {divisionGroups.map(([group, members]) => (
-                      <div key={group} className="relative z-10 flex justify-center pt-8">
-                        <span aria-hidden="true" className="absolute left-1/2 top-0 h-8 w-[2px] -translate-x-1/2 bg-[#94a3b8]" />
-                        {renderGroupPanel(group, members)}
+                  return (
+                    <article
+                      key={member.id}
+                      className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition-colors hover:border-ocean/40"
+                    >
+                      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-[#f4f7f6]">
+                        {member.photo ? (
+                          <Image
+                            src={member.photo}
+                            alt={`Foto ${member.name}`}
+                            fill
+                            sizes="56px"
+                            className="object-cover"
+                            unoptimized
+                          />
+                        ) : (
+                          <UserRound size={24} strokeWidth={1.5} className="text-slate-400" aria-hidden="true" />
+                        )}
                       </div>
-                    ))}
-                  </div>
-                </div>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ocean">
+                          {displayRole}
+                        </p>
+                        <h3 className="mt-0.5 truncate text-sm font-semibold text-ink">
+                          {member.name}
+                        </h3>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {groupLabel}
+                        </p>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             );
           })()}
@@ -679,34 +577,87 @@ export default async function Home() {
               Get lab updates <ArrowRight size={15} />
             </a>
           </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-            {newsItems.map((item: any) => (
-              <a
-                key={item.title}
-                href={item.href}
-                className="group rounded-2xl border border-slate-200 bg-white p-6 transition-all hover:-translate-y-1 hover:shadow-[0_12px_35px_rgba(23,43,58,0.06)]"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-[54px] w-[54px] flex-col items-center justify-center rounded-xl bg-mist">
-                      <span className="text-lg font-semibold leading-5 text-ink">{item.date}</span>
-                      <span className="mt-1 text-[8px] font-bold tracking-[0.12em] text-ocean">{item.month}</span>
-                    </span>
-                    <span className="text-[10px] font-medium text-slate-400">{item.year}</span>
-                  </div>
-                  <ArrowUpRight className="team-arrow text-slate-400" size={17} />
+          {(() => {
+            const verifiedNews = newsItems.filter(
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              (item: any) => item.title && !(typeof item.href === "string" && item.href.includes("example.edu")),
+            );
+            const currentYear = new Date().getUTCFullYear();
+
+            if (verifiedNews.length === 0) {
+              return (
+                <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-6 py-8 text-center sm:px-8">
+                  <p className="text-sm font-medium text-ink">
+                    No confirmed announcements or events at this time.
+                  </p>
+                  <p className="mt-1.5 text-xs leading-6 text-slate-500">
+                    Upcoming lab seminars, recruitment, and announcements will appear here once confirmed.
+                  </p>
                 </div>
-                <span className="mt-7 inline-block text-[9px] font-bold tracking-[0.15em] text-leaf">{item.category}</span>
-                <h3 className="mt-2 text-[15px] font-semibold leading-6 text-ink group-hover:text-ocean">
-                  {item.title}
-                </h3>
-                <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-ocean">
-                  Learn more <ArrowRight size={13} />
-                </span>
-              </a>
-            ))}
-          </div>
+              );
+            }
+
+            return (
+              <div className="mt-8 grid gap-4 md:grid-cols-3">
+                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                {verifiedNews.map((item: any) => {
+                  const parsedYear = Number.parseInt(String(item.year ?? ""), 10);
+                  const isPastEvent = !Number.isNaN(parsedYear) && parsedYear < currentYear;
+                  const hasValidHref =
+                    typeof item.href === "string" && item.href.trim().length > 0 && item.href !== "#";
+
+                  const cardContent = (
+                    <>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-[54px] w-[54px] shrink-0 flex-col items-center justify-center rounded-xl bg-mist">
+                            <span className="text-lg font-semibold leading-5 text-ink">{item.date}</span>
+                            <span className="mt-1 text-[8px] font-bold tracking-[0.12em] text-ocean">{item.month}</span>
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-500">{item.year}</span>
+                        </div>
+                        {isPastEvent ? (
+                          <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-600">
+                            Archive
+                          </span>
+                        ) : (
+                          hasValidHref && <ArrowUpRight className="team-arrow text-slate-400" size={17} aria-hidden="true" />
+                        )}
+                      </div>
+                      <span className="mt-6 inline-block text-[10px] font-bold tracking-[0.14em] text-ocean">
+                        {item.category}
+                      </span>
+                      <h3 className="mt-2 break-words text-[15px] font-semibold leading-6 text-ink group-hover:text-ocean">
+                        {item.title}
+                      </h3>
+                      {hasValidHref && (
+                        <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-ocean">
+                          Learn more <ArrowRight size={13} aria-hidden="true" />
+                        </span>
+                      )}
+                    </>
+                  );
+
+                  return hasValidHref ? (
+                    <a
+                      key={item.id || item.title}
+                      href={item.href}
+                      className="group rounded-2xl border border-slate-200 bg-white p-6 transition-colors hover:border-ocean/40"
+                    >
+                      {cardContent}
+                    </a>
+                  ) : (
+                    <article
+                      key={item.id || item.title}
+                      className="rounded-2xl border border-slate-200 bg-white p-6"
+                    >
+                      {cardContent}
+                    </article>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       </section>
 
@@ -775,6 +726,7 @@ export default async function Home() {
                 <a href="#practicum" className="hover:text-white">Practicum</a>
                 <a href="#publications" className="hover:text-white">Publications</a>
                 <a href="#team" className="hover:text-white">Our team</a>
+                <a href="/aspirasi" className="hover:text-white">Ruang Aspirasi</a>
                 <a href="#contact" className="hover:text-white">Contact</a>
               </div>
             </div>
@@ -788,12 +740,10 @@ export default async function Home() {
               </div>
             </div>
             <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.15em] text-white">Follow along</h3>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.15em] text-white">Channels</h3>
               <div className="mt-5 flex flex-col gap-3 text-xs text-slate-400">
-                <a href="https://www.instagram.com/pnslaboratory?utm_source=ig_web_button_share_sheet&psln=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-white">Instagram <ArrowUpRight size={12} /></a>
-                <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-white">LinkedIn <ArrowUpRight size={12} /></a>
-                <a href="https://github.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-white">GitHub <ArrowUpRight size={12} /></a>
-                <a href="https://scholar.google.com/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-white">Google Scholar <ArrowUpRight size={12} /></a>
+                <a href="https://www.instagram.com/pnslaboratory?utm_source=ig_web_button_share_sheet&psln=ZDNlZDc0MzIxNw==" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:text-white">Instagram (@pnslaboratory) <ArrowUpRight size={12} aria-hidden="true" /></a>
+                <a href="/aspirasi" className="inline-flex items-center gap-2 hover:text-white">Ruang Aspirasi <ArrowRight size={12} aria-hidden="true" /></a>
               </div>
             </div>
           </div>

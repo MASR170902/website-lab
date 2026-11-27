@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getDb, getAllPraktikum } from '@/lib/db';
 import {
   addOrganizationMember,
@@ -41,11 +42,19 @@ export default async function AdminPage() {
 
   return (
     <div className="container-wide py-16">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
         <h1 className="text-3xl font-semibold">Admin Dashboard</h1>
-        <form action={logout}>
-          <Button type="submit" variant="outline">Logout</Button>
-        </form>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/admin/aspirasi"
+            className="rounded-lg border border-ocean bg-white px-4 py-2 text-sm font-semibold text-ocean transition-colors hover:bg-[#edf5f7]"
+          >
+            Dashboard Ruang Aspirasi
+          </Link>
+          <form action={logout}>
+            <Button type="submit" variant="outline">Logout</Button>
+          </form>
+        </div>
       </div>
       
       <section className="mb-10 rounded-2xl border border-slate-200 bg-slate-50 p-6">
