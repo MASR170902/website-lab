@@ -43,7 +43,6 @@ export default async function Home() {
   );
 
   const organizationMembers = db.organizationMembers;
-  const hasPublications = verifiedPublications.length > 0;
 
   return (
     <main id="main-content">
@@ -215,15 +214,15 @@ export default async function Home() {
         <div className="container-wide">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
-              <span className="eyebrow">RESEARCH &amp; TECHNICAL FOCUS</span>
+              <span className="eyebrow">RESEARCH &amp; PUBLICATIONS</span>
               <h2 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-ink md:text-[42px]">
-                Research Areas
+                Research &amp; Publications
               </h2>
             </div>
-            <p className="max-w-[500px] text-sm leading-6 text-slate-600 text-pretty">
+            <p className="max-w-[520px] text-sm leading-6 text-slate-600 text-pretty">
               From algorithm design to network defense, we explore computing
-              technologies and security principles that support reliable,
-              efficient, and secure digital systems.
+              technologies, laboratory testbeds, and peer-reviewed outputs
+              supporting reliable and secure digital systems.
             </p>
           </div>
 
@@ -260,6 +259,123 @@ export default async function Home() {
                 </article>
               );
             })}
+          </div>
+
+          <div
+            id="publications"
+            className="mt-10 grid gap-6 scroll-mt-24 lg:grid-cols-[0.88fr_1.12fr] lg:items-start"
+          >
+            <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ocean">
+                  Laboratory Methodology
+                </p>
+                <span className="text-xs font-medium text-slate-500">FTE · TT 303</span>
+              </div>
+              <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink">
+                Designing networks that can withstand tomorrow&apos;s threats.
+              </h3>
+              <p className="mt-2.5 text-[13px] leading-6 text-slate-600 text-pretty">
+                Our group investigates practical methods to detect threats earlier,
+                limit systemic disruption, and validate resilient computing
+                architectures in controlled laboratory testbeds.
+              </p>
+              <dl className="mt-6 divide-y divide-slate-200 border-t border-slate-200">
+                <div className="py-4">
+                  <dt className="text-sm font-semibold text-ink">Protocol &amp; Traffic Analysis</dt>
+                  <dd className="mt-1 text-xs leading-5 text-slate-600">
+                    Observing packet behavior, anomaly patterns, and protocol resilience on controlled testbeds.
+                  </dd>
+                </div>
+                <div className="py-4">
+                  <dt className="text-sm font-semibold text-ink">Cryptographic &amp; System Hardening</dt>
+                  <dd className="mt-1 text-xs leading-5 text-slate-600">
+                    Applying verifiable security controls, access boundaries, and secure configurations.
+                  </dd>
+                </div>
+                <div className="pt-4">
+                  <dt className="text-sm font-semibold text-ink">Reproducible Documentation</dt>
+                  <dd className="mt-1 text-xs leading-5 text-slate-600">
+                    Documenting laboratory findings, practicum modules, and technical evaluations systematically.
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8">
+              <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ocean">
+                    Knowledge Shared
+                  </span>
+                  <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-ink">
+                    Latest Publications
+                  </h3>
+                </div>
+                <a
+                  href="mailto:lab-psd@ittelkom-pwt.ac.id?subject=Publication%20list"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ocean hover:text-ink"
+                >
+                  Request via email <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              </div>
+
+              {verifiedPublications.length === 0 ? (
+                <div className="pt-5">
+                  <p className="text-sm font-medium text-ink">
+                    No verified publications are listed yet.
+                  </p>
+                  <p className="mt-1 text-xs leading-6 text-slate-500">
+                    Confirmed research papers and proceedings added by the lab administrator will appear here.
+                  </p>
+                  <div className="mt-6 space-y-3 border-t border-slate-200 pt-5">
+                    {[
+                      "Threat detection evaluated on live network traffic",
+                      "Systems designed for practical laboratory deployment",
+                      "Research outputs shared once verified and published",
+                    ].map((point: string) => (
+                      <div key={point} className="flex items-center gap-3 text-xs font-medium text-slate-700">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-ocean/20 bg-[#e8f1f5] text-ocean">
+                          <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                        </span>
+                        {point}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="pt-2">
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {verifiedPublications.map((publication: any) => (
+                    <article key={publication.id || publication.title} className="publication-row grid gap-3 py-5 sm:grid-cols-[120px_1fr_auto] sm:items-center sm:gap-5">
+                      <div className="flex items-center gap-2">
+                        <span className={`rounded-md px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] ${publication.accent}`}>
+                          {publication.type}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="break-words text-sm font-semibold leading-6 text-ink">
+                          {publication.title}
+                        </h4>
+                        <p className="mt-1 break-words text-xs leading-5 text-slate-500">
+                          {publication.authors} <span className="mx-1.5 text-slate-300">·</span> <em>{publication.journal}</em>
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between sm:justify-end sm:gap-3">
+                        <span className="text-xs font-medium text-slate-500">{publication.year}</span>
+                        <a
+                          href={`mailto:lab-psd@ittelkom-pwt.ac.id?subject=${encodeURIComponent(`Publication request: ${publication.title}`)}`}
+                          aria-label={`Request ${publication.title}`}
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-ocean hover:text-ocean"
+                        >
+                          <ExternalLink size={15} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -357,136 +473,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="section-space border-t border-slate-100 bg-white">
-        <div className="container-wide">
-          <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-            <div className="rounded-xl border border-slate-200 bg-[#f4f7f6] p-6 sm:p-8">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ocean">
-                  Laboratory Methodology
-                </p>
-                <span className="text-xs font-medium text-slate-500">FTE · TT 303</span>
-              </div>
-              <dl className="divide-y divide-slate-200">
-                <div className="py-4">
-                  <dt className="text-sm font-semibold text-ink">Protocol &amp; Traffic Analysis</dt>
-                  <dd className="mt-1 text-xs leading-5 text-slate-600">
-                    Observing packet behavior, anomaly patterns, and protocol resilience on controlled testbeds.
-                  </dd>
-                </div>
-                <div className="py-4">
-                  <dt className="text-sm font-semibold text-ink">Cryptographic &amp; System Hardening</dt>
-                  <dd className="mt-1 text-xs leading-5 text-slate-600">
-                    Applying verifiable security controls, access boundaries, and secure configurations.
-                  </dd>
-                </div>
-                <div className="pt-4">
-                  <dt className="text-sm font-semibold text-ink">Reproducible Documentation</dt>
-                  <dd className="mt-1 text-xs leading-5 text-slate-600">
-                    Documenting laboratory findings, practicum modules, and technical evaluations systematically.
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            <div>
-              <span className="eyebrow">Research in action</span>
-              <h2 className="mt-5 max-w-[540px] text-3xl font-semibold leading-tight tracking-[-0.045em] text-ink md:text-[42px]">
-                Designing networks that can withstand tomorrow&apos;s threats.
-              </h2>
-              <p className="mt-5 max-w-[550px] text-sm leading-7 text-slate-600 text-pretty">
-                As more of our lives depend on connected systems, the cost of
-                disruption continues to grow. Our group investigates practical
-                ways to detect threats earlier, limit their impact, and help
-                networks recover with confidence.
-              </p>
-              <div className="mt-8 space-y-3.5">
-                {[
-                  "Threat detection on live network traffic",
-                  "Systems designed for practical laboratory deployment",
-                  "Research outputs shared once verified and published",
-                ].map((point: string) => (
-                  <div key={point} className="flex items-center gap-3 text-sm text-slate-700">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-ocean/20 bg-[#e8f1f5] text-ocean">
-                      <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                    </span>
-                    {point}
-                  </div>
-                ))}
-              </div>
-              <a
-                href={hasPublications ? "#publications" : "mailto:lab-psd@ittelkom-pwt.ac.id?subject=Publication%20list"}
-                className="group mt-8 inline-flex items-center gap-2 text-sm font-semibold text-ocean hover:text-ink"
-              >
-                {hasPublications ? "Browse our publications" : "Request publication info via email"} <ArrowRight size={15} className="transition-transform duration-150 group-hover:translate-x-[3px]" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="publications" className="section-space bg-mist">
-        <div className="container-wide">
-          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div>
-              <span className="eyebrow">Knowledge shared</span>
-              <h2 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-ink md:text-[42px]">
-                Latest publications
-              </h2>
-            </div>
-            <a
-              href="mailto:lab-psd@ittelkom-pwt.ac.id?subject=Publication%20list"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-ocean hover:text-ink"
-            >
-              Request publication list via email <ArrowUpRight size={15} aria-hidden="true" />
-            </a>
-          </div>
-
-          {verifiedPublications.length === 0 ? (
-            <div className="mt-8 rounded-xl border border-slate-200 bg-white px-6 py-7">
-              <p className="text-sm font-medium text-ink">
-                No verified publications are listed yet.
-              </p>
-              <p className="mt-1 text-xs leading-6 text-slate-500">
-                Confirmed research papers and proceedings added by the lab administrator will appear here.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-8 rounded-xl border border-slate-200 bg-white px-5 md:px-8">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {verifiedPublications.map((publication: any) => (
-                <article key={publication.id || publication.title} className="publication-row grid gap-4 py-6 md:grid-cols-[155px_1fr_auto] md:items-center md:gap-7 md:py-7">
-                  <div className="flex items-center gap-2">
-                    <span className={`rounded-md px-2.5 py-1.5 text-[11px] font-bold tracking-[0.08em] ${publication.accent}`}>
-                      {publication.type}
-                    </span>
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className="max-w-[690px] break-words text-[15px] font-semibold leading-6 text-ink md:text-base">
-                      {publication.title}
-                    </h3>
-                    <p className="mt-2 break-words text-xs leading-5 text-slate-500">
-                      {publication.authors} <span className="mx-1.5 text-slate-300">·</span> <em>{publication.journal}</em>
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between md:justify-end md:gap-4">
-                    <span className="text-xs font-medium text-slate-500">{publication.year}</span>
-                    <a
-                      href={`mailto:lab-psd@ittelkom-pwt.ac.id?subject=${encodeURIComponent(`Publication request: ${publication.title}`)}`}
-                      aria-label={`Request ${publication.title}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors hover:border-ocean hover:text-ocean"
-                    >
-                      <ExternalLink size={15} aria-hidden="true" />
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
-
-      <section id="team" className="section-space bg-white">
+      <section id="team" className="section-space border-t border-slate-100 bg-white">
         <div className="container-wide">
           <div className="mx-auto max-w-[640px] text-center">
             <span className="eyebrow">Organization Structure</span>
@@ -657,27 +644,47 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="news" className="section-space bg-[#f7f9f8]">
+      <section id="news" className="section-space border-t border-slate-200/70 bg-[#f7f9f8]">
         <div className="container-wide">
           <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
               <span className="eyebrow">From the lab</span>
               <h2 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-ink md:text-[42px]">
-                News &amp; events
+                News &amp; Events
               </h2>
             </div>
-            <a href="mailto:lab-psd@ittelkom-pwt.ac.id?subject=Lab%20updates" className="inline-flex items-center gap-2 text-sm font-semibold text-ocean hover:text-ink">
-              Request lab updates via email <ArrowRight size={15} aria-hidden="true" />
-            </a>
+            <p className="max-w-[480px] text-sm leading-6 text-slate-600 text-pretty">
+              Lab announcements, technical seminars, workshops, and assistant recruitment schedules consolidated in one stream.
+            </p>
           </div>
           {verifiedNews.length === 0 ? (
-            <div className="mt-8 rounded-xl border border-slate-200 bg-white px-6 py-7">
-              <p className="text-sm font-medium text-ink">
-                No confirmed announcements or events at this time.
-              </p>
-              <p className="mt-1 text-xs leading-6 text-slate-500">
-                Upcoming lab seminars, recruitment, and announcements added by the lab administrator will appear here.
-              </p>
+            <div className="mt-8 grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+              <div className="rounded-xl border border-slate-200 bg-white px-6 py-7">
+                <p className="text-sm font-semibold text-ink">
+                  No confirmed announcements or events at this time.
+                </p>
+                <p className="mt-2 text-xs leading-6 text-slate-500">
+                  Upcoming lab seminars, practicum announcements, workshops, and assistant recruitment updates added by the lab administrator will appear here.
+                </p>
+              </div>
+              <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white px-6 py-7">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ocean">
+                    Stay Informed
+                  </p>
+                  <p className="mt-2 text-sm font-medium text-ink">
+                    Need lab schedule or event information?
+                  </p>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center gap-4">
+                  <a href="mailto:lab-psd@ittelkom-pwt.ac.id?subject=Lab%20updates" className="inline-flex items-center gap-1.5 text-xs font-semibold text-ocean hover:text-ink">
+                    Request updates via email <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                  <Link href="/aspirasi" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-ocean">
+                    Aspiration Space <ArrowUpRight size={14} aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
             </div>
           ) : (
             (() => {
@@ -813,10 +820,10 @@ export default async function Home() {
               <h3 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">Explore</h3>
               <div className="mt-5 flex flex-col gap-3 text-xs text-slate-400">
                 <a href="#about" className="hover:text-white">About the lab</a>
-                <a href="#research" className="hover:text-white">Research areas</a>
+                <a href="#research" className="hover:text-white">Research &amp; publications</a>
                 <a href="#practicum" className="hover:text-white">Practicum</a>
-                <a href="#publications" className="hover:text-white">Publications</a>
                 <a href="#team" className="hover:text-white">Our team</a>
+                <a href="#news" className="hover:text-white">News &amp; events</a>
                 <a href="/aspirasi" className="hover:text-white">Aspiration Space</a>
                 <a href="/aspirasi/status" className="hover:text-white">Track Aspiration</a>
                 <a href="#contact" className="hover:text-white">Contact</a>

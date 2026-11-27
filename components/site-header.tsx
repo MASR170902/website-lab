@@ -25,9 +25,8 @@ export function SiteHeader({
 
   const navigation = [
     { label: "About", href: "/#about" },
-    { label: "Research", href: "/#research" },
+    { label: showPublications ? "Research & Publications" : "Research", href: "/#research" },
     { label: "Practicum", href: "/#practicum" },
-    ...(showPublications ? [{ label: "Publications", href: "/#publications" }] : []),
     ...(showTeam ? [{ label: "Team", href: "/#team" }] : []),
     ...(showNews ? [{ label: "News & Events", href: "/#news" }] : []),
     { label: "Aspiration", href: "/aspirasi" },
@@ -35,7 +34,7 @@ export function SiteHeader({
   ];
 
   useEffect(() => {
-    const sectionIds = ["about", "research", "practicum", "publications", "team", "news", "contact"];
+    const sectionIds = ["about", "research", "practicum", "team", "news", "contact"];
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
