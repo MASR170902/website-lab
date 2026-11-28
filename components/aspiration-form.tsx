@@ -5,21 +5,34 @@ import Link from 'next/link';
 import { AlertCircle, Check, CheckCircle2, Copy, ShieldAlert } from 'lucide-react';
 import {
   ASPIRATION_CATEGORIES,
-  ASPIRATION_CATEGORY_LABELS,
   ASPIRATION_LIMITS,
   ASPIRATION_ROLES,
-  ASPIRATION_ROLE_LABELS,
   validateAspirationSubmission,
   type AspirationValidationResult,
 } from '@/lib/aspiration-validation';
 import { Button } from '@/components/ui/button';
+import { useLanguage } from '@/components/language-provider';
+import {
+  ASPIRATION_CATEGORY_LABELS_I18N,
+  ASPIRATION_ROLE_LABELS_I18N,
+  ASPIRASI_COPY,
+} from '@/lib/i18n-aspirasi';
 
 interface SubmissionSuccess {
   referenceCode: string;
   createdAt: string;
 }
 
+type FieldErrorFlags = Partial<Record<keyof AspirationValidationResult['fieldErrors'], boolean>>;
+type ServerErrorKey = 'rateLimit' | 'duplicate' | 'validationFailed' | 'networkError' | null;
+
 export function AspirationForm() {
+  const { locale } = useLanguage();
+  const copy = ASPIRASI_COPY[locale];
+  const catLabels = ASPIRATION_CATEGORY_LABELS_I18N[locale];
+  const roleLabels = ASPIRATION_ROLE_LABELS_I18N[locale];
+  const dateLocale = locale === 'id' ? 'id-ID' : 'en-US';
+
   const [category, setCategory] = useState<string>('');
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
@@ -30,15 +43,17 @@ export function AspirationForm() {
   const [submitterContact, setSubmitterContact] = useState('');
   const [honeypot, setHoneypot] = useState('');
 
-  const [fieldErrors, setFieldErrors] = useState<AspirationValidationResult['fieldErrors']>({});
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [fieldErrorFlags, setFieldErrorFlags] = useState<FieldErrorFlags>({});
+  const [serverErrorKey, setServerErrorKey] = useState<ServerErrorKey>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState<SubmissionSuccess | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const serverErrorMessage = serverErrorKey ? copy.errors[serverErrorKey] : null;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setServerError(null);
+    setServerErrorKey(null);
 
     const validation = validateAspirationSubmission({
       category,
@@ -53,26 +68,20 @@ export function AspirationForm() {
     });
 
     if (!validation.valid) {
-      const translatedErrors: AspirationValidationResult['fieldErrors'] = {};
-      if (validation.fieldErrors.category) translatedErrors.category = 'Please select a valid category.';
-      if (validation.fieldErrors.title)
-        translatedErrors.title = `Title must be between ${ASPIRATION_LIMITS.titleMin} and ${ASPIRATION_LIMITS.titleMax} characters.`;
-      if (validation.fieldErrors.details)
-        translatedErrors.details = `Details must be between ${ASPIRATION_LIMITS.detailsMin} and ${ASPIRATION_LIMITS.detailsMax} characters.`;
-      if (validation.fieldErrors.submitterRole)
-        translatedErrors.submitterRole = 'Selected submitter role is invalid.';
-      if (validation.fieldErrors.submitterRoleOther)
-        translatedErrors.submitterRoleOther = `Custom role must be at most ${ASPIRATION_LIMITS.roleOtherMax} characters.`;
-      if (validation.fieldErrors.submitterName)
-        translatedErrors.submitterName = `Name must be at most ${ASPIRATION_LIMITS.nameMax} characters.`;
-      if (validation.fieldErrors.submitterContact)
-        translatedErrors.submitterContact = `Contact must be at most ${ASPIRATION_LIMITS.contactMax} characters.`;
-      if (validation.fieldErrors.form) translatedErrors.form = 'Submission could not be processed.';
-      setFieldErrors(translatedErrors);
+      setFieldErrorFlags({
+        category: Boolean(validation.fieldErrors.category),
+        title: Boolean(validation.fieldErrors.title),
+        details: Boolean(validation.fieldErrors.details),
+        submitterRole: Boolean(validation.fieldErrors.submitterRole),
+        submitterRoleOther: Boolean(validation.fieldErrors.submitterRoleOther),
+        submitterName: Boolean(validation.fieldErrors.submitterName),
+        submitterContact: Boolean(validation.fieldErrors.submitterContact),
+        form: Boolean(validation.fieldErrors.form),
+      });
       return;
     }
 
-    setFieldErrors({});
+    setFieldErrorFlags({});
     setIsSubmitting(true);
 
     try {
@@ -95,17 +104,16 @@ export function AspirationForm() {
       const payload = (await response.json()) as {
         referenceCode?: string;
         createdAt?: string;
-        error?: string;
         code?: string;
       };
 
       if (!response.ok) {
         if (payload.code === 'RATE_LIMIT') {
-          setServerError('Temporary submission limit reached. Please wait a few minutes before trying again.');
+          setServerErrorKey('rateLimit');
         } else if (payload.code === 'DUPLICATE') {
-          setServerError('An identical submission was just recorded. Please check your previous reference code or edit the content.');
+          setServerErrorKey('duplicate');
         } else {
-          setServerError('Submission failed validation. Please review your entries and try again.');
+          setServerErrorKey('validationFailed');
         }
         return;
       }
@@ -125,7 +133,7 @@ export function AspirationForm() {
         setIsAnonymous(true);
       }
     } catch {
-      setServerError('Network error while sending submission. Please check your connection.');
+      setServerErrorKey('networkError');
     } finally {
       setIsSubmitting(false);
     }
@@ -141,23 +149,18 @@ export function AspirationForm() {
           <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-ocean" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ocean">
-              Submission Recorded
+              {copy.successEyebrow}
             </p>
-            <h2 className="mt-1 text-xl font-semibold text-ink">
-              Thank you — your feedback has been received.
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
-              Keep this reference code to track review progress or when referencing this
-              submission with lab coordinators.
-            </p>
+            <h2 className="mt-1 text-xl font-semibold text-ink">{copy.successTitle}</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{copy.successBody}</p>
 
             <div className="mt-5 rounded-lg border border-slate-200 bg-[#f4f7f6] px-4 py-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-                    Reference Code
+                    {copy.refCodeLabel}
                   </p>
-                  <p className="mt-1 font-mono text-lg font-bold tracking-wider text-ink select-all">
+                  <p className="mt-1 select-all font-mono text-lg font-bold tracking-wider text-ink">
                     {success.referenceCode}
                   </p>
                 </div>
@@ -179,26 +182,25 @@ export function AspirationForm() {
                   {copied ? (
                     <>
                       <Check size={14} aria-hidden="true" />
-                      Copied
+                      {copy.copiedCode}
                     </>
                   ) : (
                     <>
                       <Copy size={14} aria-hidden="true" />
-                      Copy Code
+                      {copy.copyCode}
                     </>
                   )}
                 </Button>
               </div>
               <p className="mt-2 text-xs text-slate-600">
-                <strong>Important:</strong> Save this code securely, especially when submitting
-                anonymously since no contact details are stored. Use it anytime on{' '}
+                <strong>{copy.importantLead}</strong> {copy.importantBody}{' '}
                 <Link href="/aspirasi/status" className="font-semibold text-ocean underline">
-                  Track Aspiration Status
+                  {copy.importantLink}
                 </Link>
                 .
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                Recorded (UTC): {new Date(success.createdAt).toLocaleString('en-US')}
+                {copy.recordedLabel} {new Date(success.createdAt).toLocaleString(dateLocale)}
               </p>
             </div>
 
@@ -212,10 +214,10 @@ export function AspirationForm() {
                 }}
                 className="rounded-lg"
               >
-                Submit Another Aspiration
+                {copy.submitAnother}
               </Button>
               <Button asChild size="sm" className="rounded-lg">
-                <Link href="/aspirasi/status">Track Status</Link>
+                <Link href="/aspirasi/status">{copy.trackStatusBtn}</Link>
               </Button>
             </div>
           </div>
@@ -231,23 +233,22 @@ export function AspirationForm() {
       className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8"
     >
       <div className="border-b border-slate-100 pb-5">
-        <h2 className="text-lg font-semibold text-ink">Aspiration Submission Form</h2>
+        <h2 className="text-lg font-semibold text-ink">{copy.formHeading}</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Fields marked with <span className="font-semibold text-red-600">*</span> are required.
+          {copy.requiredPrefix} <span className="font-semibold text-red-600">*</span> {copy.requiredSuffix}
         </p>
       </div>
 
-      {serverError && (
+      {serverErrorMessage && (
         <div
           role="alert"
           className="mt-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{serverError}</span>
+          <span>{serverErrorMessage}</span>
         </div>
       )}
 
-      {/* Honeypot field positioned offscreen and excluded from assistive tech & tab order */}
       <div
         className="pointer-events-none fixed -left-[9999px] top-0 h-0 w-0 overflow-hidden opacity-0"
         aria-hidden="true"
@@ -268,34 +269,35 @@ export function AspirationForm() {
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="aspiration-category" className="block text-sm font-medium text-ink">
-              Category <span className="text-red-600">*</span>
+              {copy.categoryLabel} <span className="text-red-600">*</span>
             </label>
             <select
               id="aspiration-category"
               name="category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.category)}
-              aria-describedby={fieldErrors.category ? 'err-category' : undefined}
+              aria-invalid={Boolean(fieldErrorFlags.category)}
+              aria-describedby={fieldErrorFlags.category ? 'err-category' : undefined}
               className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             >
-              <option value="">Select category...</option>
+              <option value="">{copy.categoryPlaceholder}</option>
               {ASPIRATION_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
-                  {ASPIRATION_CATEGORY_LABELS[cat]}
+                  {catLabels[cat]}
                 </option>
               ))}
             </select>
-            {fieldErrors.category && (
+            {fieldErrorFlags.category && (
               <p id="err-category" className="mt-1.5 text-xs font-medium text-red-600">
-                {fieldErrors.category}
+                {copy.errors.category}
               </p>
             )}
           </div>
 
           <div>
             <label htmlFor="aspiration-role" className="block text-sm font-medium text-ink">
-              Submitter Role <span className="text-xs font-normal text-slate-500">(Optional)</span>
+              {copy.roleLabel}{' '}
+              <span className="text-xs font-normal text-slate-500">{copy.optionalTag}</span>
             </label>
             <select
               id="aspiration-role"
@@ -305,23 +307,23 @@ export function AspirationForm() {
                 setSubmitterRole(e.target.value);
                 if (e.target.value !== 'Lainnya') setSubmitterRoleOther('');
               }}
-              aria-invalid={Boolean(fieldErrors.submitterRole)}
-              aria-describedby={fieldErrors.submitterRole ? 'err-role' : 'hint-role'}
+              aria-invalid={Boolean(fieldErrorFlags.submitterRole)}
+              aria-describedby={fieldErrorFlags.submitterRole ? 'err-role' : 'hint-role'}
               className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             >
-              <option value="">Prefer not to say</option>
+              <option value="">{copy.rolePreferNot}</option>
               {ASPIRATION_ROLES.map((role) => (
                 <option key={role} value={role}>
-                  {ASPIRATION_ROLE_LABELS[role]}
+                  {roleLabels[role]}
                 </option>
               ))}
             </select>
             <p id="hint-role" className="mt-1 text-[11px] text-slate-500">
-              Self-declared metadata (not verified identity); remains optional even when anonymous.
+              {copy.roleHint}
             </p>
-            {fieldErrors.submitterRole && (
+            {fieldErrorFlags.submitterRole && (
               <p id="err-role" className="mt-1 text-xs font-medium text-red-600">
-                {fieldErrors.submitterRole}
+                {copy.errors.submitterRole}
               </p>
             )}
           </div>
@@ -331,7 +333,8 @@ export function AspirationForm() {
           <div>
             <div className="flex items-baseline justify-between">
               <label htmlFor="aspiration-role-other" className="block text-sm font-medium text-ink">
-                Specify Other Role <span className="text-xs font-normal text-slate-500">(Optional)</span>
+                {copy.roleOtherLabel}{' '}
+                <span className="text-xs font-normal text-slate-500">{copy.optionalTag}</span>
               </label>
               <span className="font-mono text-xs text-slate-500">
                 {submitterRoleOther.length}/{ASPIRATION_LIMITS.roleOtherMax}
@@ -344,14 +347,14 @@ export function AspirationForm() {
               value={submitterRoleOther}
               onChange={(e) => setSubmitterRoleOther(e.target.value)}
               maxLength={ASPIRATION_LIMITS.roleOtherMax}
-              placeholder="e.g., Alumni, Visiting Researcher"
-              aria-invalid={Boolean(fieldErrors.submitterRoleOther)}
-              aria-describedby={fieldErrors.submitterRoleOther ? 'err-role-other' : undefined}
+              placeholder={copy.roleOtherPlaceholder}
+              aria-invalid={Boolean(fieldErrorFlags.submitterRoleOther)}
+              aria-describedby={fieldErrorFlags.submitterRoleOther ? 'err-role-other' : undefined}
               className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
             />
-            {fieldErrors.submitterRoleOther && (
+            {fieldErrorFlags.submitterRoleOther && (
               <p id="err-role-other" className="mt-1 text-xs font-medium text-red-600">
-                {fieldErrors.submitterRoleOther}
+                {copy.errors.submitterRoleOther(ASPIRATION_LIMITS.roleOtherMax)}
               </p>
             )}
           </div>
@@ -360,7 +363,7 @@ export function AspirationForm() {
         <div>
           <div className="flex items-baseline justify-between">
             <label htmlFor="aspiration-title" className="block text-sm font-medium text-ink">
-              Subject / Short Title <span className="text-red-600">*</span>
+              {copy.subjectLabel} <span className="text-red-600">*</span>
             </label>
             <span className="font-mono text-xs text-slate-500">
               {title.length}/{ASPIRATION_LIMITS.titleMax}
@@ -373,14 +376,14 @@ export function AspirationForm() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={ASPIRATION_LIMITS.titleMax}
-            placeholder="Summarize your feedback, request, or observation"
-            aria-invalid={Boolean(fieldErrors.title)}
-            aria-describedby={fieldErrors.title ? 'err-title' : undefined}
+            placeholder={copy.subjectPlaceholder}
+            aria-invalid={Boolean(fieldErrorFlags.title)}
+            aria-describedby={fieldErrorFlags.title ? 'err-title' : undefined}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
           />
-          {fieldErrors.title && (
+          {fieldErrorFlags.title && (
             <p id="err-title" className="mt-1.5 text-xs font-medium text-red-600">
-              {fieldErrors.title}
+              {copy.errors.titleMinMax(ASPIRATION_LIMITS.titleMin, ASPIRATION_LIMITS.titleMax)}
             </p>
           )}
         </div>
@@ -388,7 +391,7 @@ export function AspirationForm() {
         <div>
           <div className="flex items-baseline justify-between">
             <label htmlFor="aspiration-details" className="block text-sm font-medium text-ink">
-              Detailed Description <span className="text-red-600">*</span>
+              {copy.detailsLabel} <span className="text-red-600">*</span>
             </label>
             <span className="font-mono text-xs text-slate-500">
               {details.length}/{ASPIRATION_LIMITS.detailsMax}
@@ -401,17 +404,17 @@ export function AspirationForm() {
             value={details}
             onChange={(e) => setDetails(e.target.value)}
             maxLength={ASPIRATION_LIMITS.detailsMax}
-            placeholder="Describe the context, issue, or suggested improvement for PNS Lab..."
-            aria-invalid={Boolean(fieldErrors.details)}
-            aria-describedby={fieldErrors.details ? 'err-details' : 'hint-details'}
+            placeholder={copy.detailsPlaceholder}
+            aria-invalid={Boolean(fieldErrorFlags.details)}
+            aria-describedby={fieldErrorFlags.details ? 'err-details' : 'hint-details'}
             className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-6 text-ink placeholder:text-slate-400 focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
           />
           <p id="hint-details" className="mt-1.5 text-xs text-slate-500">
-            Minimum {ASPIRATION_LIMITS.detailsMin} characters. Do not include passwords or sensitive credentials.
+            {copy.detailsHintPrefix} {ASPIRATION_LIMITS.detailsMin} {copy.detailsHintSuffix}
           </p>
-          {fieldErrors.details && (
+          {fieldErrorFlags.details && (
             <p id="err-details" className="mt-1 text-xs font-medium text-red-600">
-              {fieldErrors.details}
+              {copy.errors.detailsMinMax(ASPIRATION_LIMITS.detailsMin, ASPIRATION_LIMITS.detailsMax)}
             </p>
           )}
         </div>
@@ -427,12 +430,10 @@ export function AspirationForm() {
               className="mt-1 h-4 w-4 rounded border-slate-300 text-ocean focus:ring-ocean"
             />
             <div>
-              <label htmlFor="aspiration-anonymous" className="text-sm font-semibold text-ink cursor-pointer">
-                Submit Anonymously
+              <label htmlFor="aspiration-anonymous" className="cursor-pointer text-sm font-semibold text-ink">
+                {copy.anonymousLabel}
               </label>
-              <p className="mt-1 text-xs leading-5 text-slate-600">
-                When checked, your name and contact details are discarded and will not be stored or shown to administrators.
-              </p>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{copy.anonymousHint}</p>
             </div>
           </div>
 
@@ -440,7 +441,7 @@ export function AspirationForm() {
             <div className="mt-4 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="aspiration-name" className="block text-xs font-semibold text-slate-700">
-                  Full Name <span className="font-normal text-slate-500">(Optional)</span>
+                  {copy.nameLabel} <span className="font-normal text-slate-500">{copy.optionalTag}</span>
                 </label>
                 <input
                   id="aspiration-name"
@@ -449,21 +450,22 @@ export function AspirationForm() {
                   value={submitterName}
                   onChange={(e) => setSubmitterName(e.target.value)}
                   maxLength={ASPIRATION_LIMITS.nameMax}
-                  placeholder="Your name"
-                  aria-invalid={Boolean(fieldErrors.submitterName)}
-                  aria-describedby={fieldErrors.submitterName ? 'err-name' : undefined}
+                  placeholder={copy.namePlaceholder}
+                  aria-invalid={Boolean(fieldErrorFlags.submitterName)}
+                  aria-describedby={fieldErrorFlags.submitterName ? 'err-name' : undefined}
                   className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
                 />
-                {fieldErrors.submitterName && (
+                {fieldErrorFlags.submitterName && (
                   <p id="err-name" className="mt-1 text-xs font-medium text-red-600">
-                    {fieldErrors.submitterName}
+                    {copy.errors.submitterName(ASPIRATION_LIMITS.nameMax)}
                   </p>
                 )}
               </div>
 
               <div>
                 <label htmlFor="aspiration-contact" className="block text-xs font-semibold text-slate-700">
-                  Email / Follow-up Contact <span className="font-normal text-slate-500">(Optional)</span>
+                  {copy.contactLabel}{' '}
+                  <span className="font-normal text-slate-500">{copy.optionalTag}</span>
                 </label>
                 <input
                   id="aspiration-contact"
@@ -472,14 +474,14 @@ export function AspirationForm() {
                   value={submitterContact}
                   onChange={(e) => setSubmitterContact(e.target.value)}
                   maxLength={ASPIRATION_LIMITS.contactMax}
-                  placeholder="name@ittelkom-pwt.ac.id"
-                  aria-invalid={Boolean(fieldErrors.submitterContact)}
-                  aria-describedby={fieldErrors.submitterContact ? 'err-contact' : undefined}
+                  placeholder={copy.contactPlaceholder}
+                  aria-invalid={Boolean(fieldErrorFlags.submitterContact)}
+                  aria-describedby={fieldErrorFlags.submitterContact ? 'err-contact' : undefined}
                   className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink focus:border-ocean focus:outline-none focus:ring-2 focus:ring-ocean/20"
                 />
-                {fieldErrors.submitterContact && (
+                {fieldErrorFlags.submitterContact && (
                   <p id="err-contact" className="mt-1 text-xs font-medium text-red-600">
-                    {fieldErrors.submitterContact}
+                    {copy.errors.submitterContact(ASPIRATION_LIMITS.contactMax)}
                   </p>
                 )}
               </div>
@@ -490,15 +492,13 @@ export function AspirationForm() {
         <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs leading-5 text-slate-600">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-ocean" aria-hidden="true" />
           <p>
-            <strong>Privacy &amp; Security Notice:</strong> Aspiration records are private and strictly
-            restricted to authenticated lab administrators. To prevent spam and duplicate floods, the
-            server processes a one-way hashed request fingerprint and submission timestamp.
+            <strong>{copy.privacyLead}</strong> {copy.privacyBody}
           </p>
         </div>
 
         <div className="flex items-center justify-end pt-2">
           <Button type="submit" size="lg" disabled={isSubmitting} className="w-full rounded-lg sm:w-auto">
-            {isSubmitting ? 'Submitting...' : 'Submit Aspiration'}
+            {isSubmitting ? copy.submitBusy : copy.submitIdle}
           </Button>
         </div>
       </div>

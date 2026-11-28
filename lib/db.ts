@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db, sqlite } from './drizzle';
 import * as schema from './schema';
+import { mergeSiteCmsContent, type SiteCmsContent } from './cms-types';
 
 export interface Publication {
   id: string;
@@ -399,4 +400,66 @@ export function saveLabProfileSettings(settings: LabProfileSettings): void {
   });
 
   tx();
+}
+
+export function getCmsContent(): SiteCmsContent {
+  const rows = sqlite
+    .prepare(
+      "SELECT key, value FROM site_settings WHERE key IN ('site_cms_content', 'lab_profile_summary', 'lab_vision', 'lab_mission')",
+    )
+    .all() as { key: string; value: string }[];
+
+  const map = new Map(rows.map((r) => [r.key, r.value]));
+  let parsed: unknown = null;
+  const rawCms = map.get('site_cms_content');
+  if (rawCms) {
+    try {
+      parsed = JSON.parse(rawCms);
+    } catch {
+      parsed = null;
+    }
+  }
+
+  const cms = mergeSiteCmsContent(parsed);
+
+  const legacySummary = map.get('lab_profile_summary') ?? '';
+  const legacyVision = map.get('lab_vision') ?? '';
+  const legacyMission = map.get('lab_mission') ?? '';
+
+  if (!cms.about.profileSummary.en && !cms.about.profileSummary.id && legacySummary) {
+    cms.about.profileSummary = { en: legacySummary, id: legacySummary };
+  }
+  if (!cms.about.vision.en && !cms.about.vision.id && legacyVision) {
+    cms.about.vision = { en: legacyVision, id: legacyVision };
+  }
+  if (!cms.about.mission.en && !cms.about.mission.id && legacyMission) {
+    cms.about.mission = { en: legacyMission, id: legacyMission };
+  }
+
+  return cms;
+}
+
+export function saveCmsContent(raw: unknown): SiteCmsContent {
+  const normalized = mergeSiteCmsContent(raw);
+  const nowIso = new Date().toISOString();
+  const upsert = sqlite.prepare(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+  );
+
+  const legacySummary =
+    normalized.about.profileSummary.en || normalized.about.profileSummary.id || '';
+  const legacyVision = normalized.about.vision.en || normalized.about.vision.id || '';
+  const legacyMission = normalized.about.mission.en || normalized.about.mission.id || '';
+
+  const tx = sqlite.transaction(() => {
+    upsert.run('site_cms_content', JSON.stringify(normalized), nowIso);
+    upsert.run('lab_profile_summary', legacySummary, nowIso);
+    upsert.run('lab_vision', legacyVision, nowIso);
+    upsert.run('lab_mission', legacyMission, nowIso);
+  });
+
+  tx();
+  return normalized;
 }

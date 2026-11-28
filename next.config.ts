@@ -12,8 +12,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    formats: ["image/webp"],
-    qualities: [72, 75],
+    formats: ["image/avif", "image/webp"],
+    qualities: [55, 60, 72, 75],
     deviceSizes: [640, 828, 1080, 1280, 1600],
     imageSizes: [48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30,
@@ -26,11 +26,11 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
       {
-        source: "/:asset(background\\.jpg|logo-programming\\.png|logo-network-security\\.png)",
+        source: "/:asset(background\\.jpg|logo-programming\\.png|logo-network-security\\.png|logo-programming-dark\\.png|logo-network-security-dark\\.png)",
         headers: [
           { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],

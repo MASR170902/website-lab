@@ -5,6 +5,8 @@ import path from 'node:path';
 import sharp from 'sharp';
 import {
   getDb,
+  getCmsContent,
+  saveCmsContent,
   isOrganizationGroup,
   saveDb,
   saveLabProfileSettings,
@@ -110,8 +112,51 @@ export async function addPublication(formData: FormData) {
   });
   
   saveDb(db);
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
+  revalidatePath('/research');
   revalidatePath('/admin');
+}
+
+export async function updatePublication(formData: FormData) {
+  await requireAdmin();
+
+  const id = getTextField(formData, 'id');
+  const title = getTextField(formData, 'title');
+  const authors = getTextField(formData, 'authors');
+  const journal = getTextField(formData, 'journal');
+  const year = getTextField(formData, 'year');
+  const type = getTextField(formData, 'type');
+
+  if (!id || !title || !authors || !journal || title.length > 500 || authors.length > 500 || journal.length > 500) {
+    throw new Error('Publication fields are invalid.');
+  }
+  if (year && !/^\d{4}$/.test(year)) {
+    throw new Error('Publication year must be a four-digit year.');
+  }
+
+  const db = getDb();
+  const target = db.publications.find((p) => p.id === id);
+  if (!target) {
+    throw new Error('Publication not found.');
+  }
+
+  target.title = title;
+  target.authors = authors;
+  target.journal = journal;
+  target.year = year || target.year;
+  target.type = type.slice(0, 80) || target.type;
+
+  saveDb(db);
+  revalidatePath('/', 'layout');
+  revalidatePath('/research');
+  revalidatePath('/admin');
+}
+
+function sanitizeNewsHref(raw: string): string {
+  const trimmed = raw.trim().slice(0, 400);
+  if (!trimmed || trimmed === '#') return '#';
+  if (trimmed.startsWith('/') || /^https?:\/\//i.test(trimmed)) return trimmed;
+  return '#';
 }
 
 export async function addNews(formData: FormData) {
@@ -120,7 +165,8 @@ export async function addNews(formData: FormData) {
   const title = getTextField(formData, 'title');
   const category = getTextField(formData, 'category');
   const dateStr = getTextField(formData, 'date');
-  
+  const href = sanitizeNewsHref(getTextField(formData, 'href'));
+
   if (!title || title.length > 500 || category.length > 80) {
     throw new Error('News fields are invalid.');
   }
@@ -141,7 +187,7 @@ export async function addNews(formData: FormData) {
       throw new Error('News date is invalid.');
     }
   }
-  
+
   const db = getDb();
   db.newsItems.push({
     id: `news-${crypto.randomUUID()}`,
@@ -150,11 +196,60 @@ export async function addNews(formData: FormData) {
     year: dateObj.getFullYear().toString(),
     category: category || 'LAB NEWS',
     title,
-    href: '#'
+    href,
   });
-  
+
   saveDb(db);
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
+  revalidatePath('/news');
+  revalidatePath('/admin');
+}
+
+export async function updateNews(formData: FormData) {
+  await requireAdmin();
+
+  const id = getTextField(formData, 'id');
+  const title = getTextField(formData, 'title');
+  const category = getTextField(formData, 'category');
+  const dateStr = getTextField(formData, 'date');
+  const href = sanitizeNewsHref(getTextField(formData, 'href'));
+
+  if (!id || !title || title.length > 500 || category.length > 80) {
+    throw new Error('News fields are invalid.');
+  }
+
+  const db = getDb();
+  const item = db.newsItems.find((n) => n.id === id);
+  if (!item) {
+    throw new Error('News item not found.');
+  }
+
+  item.title = title;
+  item.category = category || item.category;
+  item.href = href;
+
+  if (dateStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      throw new Error('News date is invalid.');
+    }
+    const dateObj = new Date(`${dateStr}T12:00:00`);
+    const [y, m, d] = dateStr.split('-');
+    if (
+      Number.isNaN(dateObj.getTime()) ||
+      dateObj.getFullYear() !== Number(y) ||
+      dateObj.getMonth() + 1 !== Number(m) ||
+      dateObj.getDate() !== Number(d)
+    ) {
+      throw new Error('News date is invalid.');
+    }
+    item.date = dateObj.getDate().toString().padStart(2, '0');
+    item.month = dateObj.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+    item.year = dateObj.getFullYear().toString();
+  }
+
+  saveDb(db);
+  revalidatePath('/', 'layout');
+  revalidatePath('/news');
   revalidatePath('/admin');
 }
 
@@ -229,6 +324,7 @@ export async function updateOrganizationMember(formData: FormData) {
   }
 
   revalidatePath('/');
+  revalidatePath('/team');
   revalidatePath('/admin');
 }
 
@@ -254,6 +350,7 @@ export async function addOrganizationMember(formData: FormData) {
   });
   saveDb(db);
   revalidatePath('/');
+  revalidatePath('/team');
   revalidatePath('/admin');
 }
 
@@ -278,6 +375,7 @@ export async function deleteOrganizationMember(formData: FormData) {
   if (member.photo) removeStoredOrganizationPhoto(member.photo);
 
   revalidatePath('/');
+  revalidatePath('/team');
   revalidatePath('/admin');
 }
 
@@ -300,6 +398,7 @@ export async function removeOrganizationPhoto(formData: FormData) {
   }
 
   revalidatePath('/');
+  revalidatePath('/team');
   revalidatePath('/admin');
 }
 
@@ -317,6 +416,8 @@ export async function deleteItem(type: 'publications' | 'newsItems', id: string)
   }
   saveDb(db);
   revalidatePath('/');
+  revalidatePath('/research');
+  revalidatePath('/news');
   revalidatePath('/admin');
 }
 
@@ -415,6 +516,7 @@ export async function createPraktikum(formData: FormData) {
   });
 
   revalidatePath('/praktikum');
+  revalidatePath('/sitemap.xml');
   revalidatePath('/admin');
 }
 
@@ -458,6 +560,7 @@ export async function updatePraktikum(formData: FormData) {
   });
 
   revalidatePath('/praktikum');
+  revalidatePath('/sitemap.xml');
   revalidatePath('/admin');
 }
 
@@ -480,6 +583,7 @@ export async function deletePraktikum(formDataOrId: FormData | string) {
   deletePraktikumDb(id);
 
   revalidatePath('/praktikum');
+  revalidatePath('/sitemap.xml');
   revalidatePath('/admin');
 }
 
@@ -564,6 +668,122 @@ export async function updateLabProfile(formData: FormData) {
     mission,
   });
 
-  revalidatePath('/');
+  const currentCms = getCmsContent();
+  currentCms.about.profileSummary = { en: profileSummary, id: profileSummary };
+  currentCms.about.vision = { en: vision, id: vision };
+  currentCms.about.mission = { en: mission, id: mission };
+  saveCmsContent(currentCms);
+
+  revalidatePath('/', 'layout');
+  revalidatePath('/admin');
+}
+
+export async function updateSiteCms(formData: FormData) {
+  await requireAdmin();
+
+  const rawPayload = formData.get('cmsJson');
+  if (typeof rawPayload !== 'string' || rawPayload.length > 100_000) {
+    throw new Error('CMS payload is invalid.');
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawPayload);
+  } catch {
+    throw new Error('CMS payload must be valid JSON.');
+  }
+
+  saveCmsContent(parsed);
+  revalidatePath('/', 'layout');
+  revalidatePath('/team');
+  revalidatePath('/research');
+  revalidatePath('/news');
+  revalidatePath('/praktikum');
+  revalidatePath('/aspirasi');
+  revalidatePath('/admin');
+}
+
+const VALID_RESEARCH_ICONS = ['Network', 'Lock', 'Code', 'Cloud', 'Fingerprint', 'Radio'];
+
+export async function addResearchArea(formData: FormData) {
+  await requireAdmin();
+
+  const title = getTextField(formData, 'title').slice(0, 120);
+  const description = getTextField(formData, 'description').slice(0, 600);
+  const rawIcon = getTextField(formData, 'icon');
+  const icon = VALID_RESEARCH_ICONS.includes(rawIcon) ? rawIcon : 'Network';
+  const tagsRaw = getTextField(formData, 'tags').slice(0, 300);
+  const tags = tagsRaw
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  if (!title || !description) {
+    throw new Error('Research area title and description are required.');
+  }
+
+  const db = getDb();
+  const nextNum = String(db.researchAreas.length + 1).padStart(2, '0');
+  db.researchAreas.push({
+    id: `ra-${crypto.randomUUID()}`,
+    number: nextNum,
+    icon,
+    title,
+    description,
+    tags,
+  });
+
+  saveDb(db);
+  revalidatePath('/', 'layout');
+  revalidatePath('/research');
+  revalidatePath('/admin');
+}
+
+export async function updateResearchArea(formData: FormData) {
+  await requireAdmin();
+
+  const id = getTextField(formData, 'id');
+  const title = getTextField(formData, 'title').slice(0, 120);
+  const description = getTextField(formData, 'description').slice(0, 600);
+  const rawIcon = getTextField(formData, 'icon');
+  const icon = VALID_RESEARCH_ICONS.includes(rawIcon) ? rawIcon : 'Network';
+  const tagsRaw = getTextField(formData, 'tags').slice(0, 300);
+  const tags = tagsRaw
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 8);
+
+  if (!id || !title || !description) {
+    throw new Error('Research area fields are required.');
+  }
+
+  const db = getDb();
+  const target = db.researchAreas.find((r) => r.id === id);
+  if (!target) {
+    throw new Error('Research area not found.');
+  }
+
+  target.title = title;
+  target.description = description;
+  target.icon = icon;
+  target.tags = tags;
+
+  saveDb(db);
+  revalidatePath('/', 'layout');
+  revalidatePath('/research');
+  revalidatePath('/admin');
+}
+
+export async function deleteResearchArea(formData: FormData) {
+  await requireAdmin();
+
+  const id = getTextField(formData, 'id');
+  const db = getDb();
+  db.researchAreas = db.researchAreas.filter((r) => r.id !== id);
+  saveDb(db);
+  revalidatePath('/', 'layout');
+  revalidatePath('/research');
   revalidatePath('/admin');
 }

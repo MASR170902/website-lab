@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
+import { useLanguage } from '@/components/language-provider';
+import { HEADER_COPY } from '@/lib/i18n-shared';
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
+  const { locale } = useLanguage();
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [mounted, setMounted] = useState(false);
 
@@ -24,12 +27,17 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
     }
   }
 
+  const label =
+    mounted && theme === 'dark'
+      ? HEADER_COPY[locale].switchToLight
+      : HEADER_COPY[locale].switchToDark;
+
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={mounted && theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={label}
+      title={label}
       className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:border-ocean hover:text-ocean active:scale-[0.985] dark:border-slate-700 dark:bg-[#152432] dark:text-slate-200 dark:hover:border-sky-400 dark:hover:text-sky-300 ${className}`}
     >
       {mounted && theme === 'dark' ? (
