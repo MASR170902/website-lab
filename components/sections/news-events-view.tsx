@@ -87,8 +87,11 @@ export function NewsEventsView({
               {verifiedNews.map((item) => {
                 const parsedYear = Number.parseInt(String(item.year ?? ''), 10);
                 const isPastEvent = !Number.isNaN(parsedYear) && parsedYear < currentYear;
+                const rawHref = typeof item.href === 'string' ? item.href.trim() : '';
                 const hasValidHref =
-                  typeof item.href === 'string' && item.href.trim().length > 0 && item.href !== '#';
+                  rawHref.length > 0 &&
+                  rawHref !== '#' &&
+                  /^(?:\/(?!\/)|https?:\/\/)/i.test(rawHref);
 
                 const cardContent = (
                   <>
@@ -125,7 +128,7 @@ export function NewsEventsView({
                 return hasValidHref ? (
                   <a
                     key={item.id || item.title}
-                    href={item.href}
+                    href={rawHref}
                     className="group rounded-xl border border-slate-200 bg-white p-6 transition-colors hover:border-ocean/40"
                   >
                     {cardContent}

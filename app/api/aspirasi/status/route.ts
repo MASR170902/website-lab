@@ -3,22 +3,12 @@ import {
   checkAndRecordRateLimit,
   lookupAspirationStatusByReferenceCode,
 } from '@/lib/aspirations-db';
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
-  return 'local-client';
-}
+import { getClientIpFromHeaders } from '@/lib/client-ip';
 
 export async function POST(request: NextRequest) {
   const allowed = checkAndRecordRateLimit(
     'aspiration_status_lookup',
-    getClientIp(request),
+    getClientIpFromHeaders(request.headers),
     15,
     15 * 60 * 1000,
   );

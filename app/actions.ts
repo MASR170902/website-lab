@@ -20,14 +20,14 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifyAdminPassword } from '@/lib/admin-password';
 import { requireAdmin } from '@/lib/require-admin';
-import { createAdminSession, SESSION_TTL_SECONDS } from '@/lib/session';
+import { createAdminSession, getAdminSession, SESSION_TTL_SECONDS } from '@/lib/session';
+import { revokeSession } from '@/lib/session-revocation';
 import { checkAndRecordRateLimit } from '@/lib/aspirations-db';
+import { getClientIpFromHeaders } from '@/lib/client-ip';
 
 export async function login(formData: FormData) {
   const hdrs = await headers();
-  const forwarded = hdrs.get('x-forwarded-for');
-  const clientIp =
-    forwarded?.split(',')[0]?.trim() || hdrs.get('x-real-ip')?.trim() || 'local-client';
+  const clientIp = getClientIpFromHeaders(hdrs);
 
   const allowed = checkAndRecordRateLimit('admin_login', clientIp, 5, 15 * 60 * 1000);
   if (!allowed) {
@@ -74,7 +74,15 @@ export async function login(formData: FormData) {
 }
 
 export async function logout() {
-  (await cookies()).set('admin_session', '', {
+  const cookieStore = await cookies();
+  const token = cookieStore.get('admin_session')?.value;
+  if (token) {
+    const session = await getAdminSession(token);
+    if (session.authenticated && session.nonce && session.expiresAt) {
+      revokeSession(session.nonce, session.expiresAt);
+    }
+  }
+  cookieStore.set('admin_session', '', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
@@ -155,7 +163,9 @@ export async function updatePublication(formData: FormData) {
 function sanitizeNewsHref(raw: string): string {
   const trimmed = raw.trim().slice(0, 400);
   if (!trimmed || trimmed === '#') return '#';
-  if (trimmed.startsWith('/') || /^https?:\/\//i.test(trimmed)) return trimmed;
+  if ((trimmed.startsWith('/') && !trimmed.startsWith('//')) || /^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
   return '#';
 }
 
@@ -598,11 +608,16 @@ async function storePdf(file: File): Promise<string> {
     throw new Error('File modul praktikum harus berupa file PDF (.pdf).');
   }
 
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (buffer.length < 5 || buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+    throw new Error('Isi file tidak sesuai format PDF yang valid.');
+  }
+
   const filename = `${crypto.randomUUID()}.pdf`;
   const relativePath = `/api/files/modules/${filename}`;
   const outputPath = path.join(process.cwd(), 'data', 'uploads', 'modules', filename);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, Buffer.from(await file.arrayBuffer()));
+  fs.writeFileSync(outputPath, buffer);
 
   return relativePath;
 }

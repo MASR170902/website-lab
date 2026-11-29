@@ -39,7 +39,7 @@ export function SiteHeader({
     { label: copy.nav.practicum, href: '/#practicum', altMatch: '/praktikum' },
     ...(showPublications ? [{ label: copy.nav.research, href: '/research' }] : []),
     ...(showNews ? [{ label: copy.nav.news, href: '/news' }] : []),
-    { label: copy.nav.aspiration, href: '/aspirasi', isHighlight: true },
+    { label: copy.nav.aspiration, href: '/aspirasi' },
   ];
 
   useEffect(() => {
@@ -86,7 +86,6 @@ export function SiteHeader({
         <Link
           href="/"
           className="flex min-w-0 items-center gap-1.5 sm:gap-2.5 md:gap-3"
-          aria-label={`${brandLine1} ${brandLine2} ${brandCampus}`}
         >
           <div className="flex shrink-0 items-center gap-2">
             {/* Light mode logos */}
@@ -134,8 +133,8 @@ export function SiteHeader({
             className="hidden h-6 w-px shrink-0 bg-slate-200 sm:block sm:h-7 md:h-8 xl:h-9"
           />
           <span className="hidden min-w-0 flex-col text-[10px] font-semibold leading-[1.25] tracking-[0.01em] text-ink sm:flex sm:text-xs sm:leading-tight md:text-sm md:leading-snug xl:max-w-[155px] xl:text-[11px] xl:leading-[1.35]">
-            <span className="block whitespace-nowrap">{brandLine1}</span>
-            <span className="block whitespace-nowrap">{brandLine2}</span>
+            <span className="block whitespace-nowrap">{brandLine1}{' '}</span>
+            <span className="block whitespace-nowrap">{brandLine2}{' '}</span>
             <span className="block whitespace-nowrap text-[9.5px] font-medium text-slate-500 md:text-xs xl:text-[10px]">
               {brandCampus}
             </span>
@@ -152,13 +151,9 @@ export function SiteHeader({
                   href={item.href}
                   aria-current={active ? mode : undefined}
                   className={`whitespace-nowrap px-2.5 py-2 text-[13.5px] transition-colors ${
-                    item.isHighlight
-                      ? `header-contact-button ml-1 rounded-lg px-3.5 font-semibold ${
-                          active ? 'ring-2 ring-ocean/40 ring-offset-2' : ''
-                        }`
-                      : active
-                        ? 'border-b-2 border-ocean font-semibold text-ocean'
-                        : 'font-medium text-slate-600 hover:text-ink'
+                    active
+                      ? 'border-b-2 border-ocean font-semibold text-ocean'
+                      : 'font-medium text-slate-600 hover:text-ink'
                   }`}
                 >
                   {item.label}
@@ -200,13 +195,9 @@ export function SiteHeader({
                   onClick={() => setMenuOpen(false)}
                   aria-current={active ? mode : undefined}
                   className={`rounded-lg px-3 py-3 text-sm transition-colors ${
-                    item.isHighlight
-                      ? `header-contact-button mt-2 text-center font-semibold !text-white ${
-                          active ? 'ring-2 ring-ocean/40 ring-offset-2' : ''
-                        }`
-                      : active
-                        ? 'bg-[#edf5f7] font-semibold text-ocean'
-                        : 'font-semibold text-slate-800 hover:bg-slate-50 hover:text-ocean'
+                    active
+                      ? 'bg-[#edf5f7] font-semibold text-ocean'
+                      : 'font-semibold text-slate-800 hover:bg-slate-50 hover:text-ocean'
                   }`}
                 >
                   {item.label}

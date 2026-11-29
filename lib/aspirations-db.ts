@@ -104,8 +104,19 @@ const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT_MAX_SUBMISSIONS = 5;
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 
+const globalForSalt = globalThis as unknown as {
+  __pnsHashSalt?: string;
+};
+
 function getHashSalt(): string {
-  return process.env.ADMIN_SESSION_SECRET || 'pns-lab-aspiration-local-fallback-salt';
+  const configured = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (configured && configured.length >= 16) {
+    return configured;
+  }
+  if (!globalForSalt.__pnsHashSalt) {
+    globalForSalt.__pnsHashSalt = randomBytes(32).toString('hex');
+  }
+  return globalForSalt.__pnsHashSalt;
 }
 
 export function hashClientIdentifier(clientIp: string): string {
@@ -511,6 +522,12 @@ export function checkAndRecordRateLimit(
   if (row.count >= maxAttempts) {
     return false;
   }
+
+  sqlite
+    .prepare(
+      'DELETE FROM security_rate_limits WHERE created_at < ?',
+    )
+    .run(new Date(nowMs - 24 * 60 * 60 * 1000).toISOString());
 
   sqlite
     .prepare(

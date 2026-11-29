@@ -57,9 +57,9 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">
               {copy.exploreHeading}
-            </h3>
+            </h2>
             <div className="mt-5 flex flex-col gap-3 text-xs text-slate-400">
               <Link href="/#about" className="hover:text-white">{copy.links.about}</Link>
               <Link href="/team" className="hover:text-white">{copy.links.team}</Link>
@@ -72,9 +72,9 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">
               {copy.contactHeading}
-            </h3>
+            </h2>
             <div className="mt-5 flex flex-col gap-3 text-xs text-slate-400">
               <a href={`mailto:${email}`} className="break-all hover:text-white">
                 {email}
@@ -86,9 +86,9 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.15em] text-white">
               {copy.channelsHeading}
-            </h3>
+            </h2>
             <div className="mt-5 flex flex-col gap-3 text-xs text-slate-400">
               <a
                 href={instagramUrl}

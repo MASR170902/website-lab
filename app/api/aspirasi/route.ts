@@ -1,17 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validateAspirationSubmission } from '@/lib/aspiration-validation';
 import { createAspirationSubmission } from '@/lib/aspirations-db';
-
-function getClientIp(request: NextRequest): string {
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
-  return 'local-client';
-}
+import { getClientIpFromHeaders } from '@/lib/client-ip';
 
 export async function GET() {
   return NextResponse.json(
@@ -43,7 +33,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = createAspirationSubmission(validation.data, getClientIp(request));
+    const result = createAspirationSubmission(
+      validation.data,
+      getClientIpFromHeaders(request.headers),
+    );
     if (!result.ok) {
       const status = result.code === 'RATE_LIMIT' ? 429 : 409;
       return NextResponse.json({ error: result.message, code: result.code }, { status });

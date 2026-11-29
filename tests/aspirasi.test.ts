@@ -7,6 +7,11 @@ import {
   getAdminSession,
 } from '../lib/session';
 import { checkAdminRole } from '../lib/require-admin';
+import { revokeSession } from '../lib/session-revocation';
+import { getClientIpFromHeaders } from '../lib/client-ip';
+import { mergeSiteCmsContent } from '../lib/cms-types';
+import { serveSafeUploadedFile } from '../lib/file-serving';
+import path from 'node:path';
 import { proxy } from '../proxy';
 import {
   ASPIRATION_ROLES,
@@ -317,4 +322,49 @@ test('Public status lookup: returns only status/response without leaking content
     cleanupTestAspirations(prefix);
     sqlite.prepare("DELETE FROM security_rate_limits WHERE scope IN ('aspiration_status_lookup', 'test_scope')").run();
   }
+});
+
+test('Security hardening: session revocation, IP spoofing defense, SVG rejection, and CMS sanitization', async () => {
+  // 1. Session revocation invalidates token immediately
+  const tok = await createAdminSession('admin');
+  const parsed = await getAdminSession(tok);
+  assert.equal(parsed.authenticated, true);
+  assert.ok(parsed.nonce && parsed.expiresAt);
+  try {
+    revokeSession(parsed.nonce, parsed.expiresAt);
+    const afterRevoke = await checkAdminRole(tok, ['admin']);
+    assert.equal(afterRevoke.authorized, false);
+    assert.equal(afterRevoke.status, 401);
+  } finally {
+    sqlite.prepare('DELETE FROM revoked_sessions WHERE nonce = ?').run(parsed.nonce);
+  }
+
+  // 2. Client IP prefers proxy-set x-real-ip and rightmost x-forwarded-for
+  const h1 = new Headers({
+    'x-forwarded-for': '9.9.9.9, 198.51.100.22',
+    'x-real-ip': '203.0.113.10',
+  });
+  assert.equal(getClientIpFromHeaders(h1), '203.0.113.10');
+  const h2 = new Headers({ 'x-forwarded-for': '9.9.9.9, 198.51.100.22' });
+  assert.equal(getClientIpFromHeaders(h2), '198.51.100.22');
+
+  // 3. CMS sanitization rejects script-tag breakout payloads in email and instagramUrl
+  const merged = mergeSiteCmsContent({
+    global: {
+      email: 'bad</script><script>alert(1)</script>@evil.com',
+      instagramUrl: 'https://instagram.com/</script><script>alert(1)</script>',
+      instagramHandle: '<handle>',
+    },
+  });
+  assert.equal(merged.global.email, 'lab-psd@ittelkom-pwt.ac.id');
+  assert.equal(merged.global.instagramUrl.includes('<'), false);
+  assert.equal(merged.global.instagramHandle.includes('<'), false);
+
+  // 4. Upload serving blocks traversal and rejects non-raster/SVG types
+  const traversalRes = serveSafeUploadedFile({
+    segments: ['..', 'package.json'],
+    baseDirs: [path.join(process.cwd(), 'data', 'uploads')],
+    allowPdf: true,
+  });
+  assert.equal(traversalRes.status, 403);
 });

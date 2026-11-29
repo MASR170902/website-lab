@@ -186,9 +186,21 @@ export function mergeSiteCmsContent(raw: unknown): SiteCmsContent {
   const r = raw as Record<string, Record<string, unknown>>;
 
   const g = r.global ?? {};
-  const email = asStr(g.email, 160);
-  const igHandle = asStr(g.instagramHandle, 80);
-  const igUrl = asStr(g.instagramUrl, 400);
+  const rawEmail = asStr(g.email, 160);
+  const email = /^[^\s<>@"'`]+@[^\s<>@"'`]+\.[^\s<>@"'`]+$/.test(rawEmail) ? rawEmail : '';
+  const igHandle = asStr(g.instagramHandle, 80).replace(/[<>]/g, '');
+  const rawIgUrl = asStr(g.instagramUrl, 400);
+  let igUrl = '';
+  if (rawIgUrl && !/[<>"'`\s]/.test(rawIgUrl)) {
+    try {
+      const parsedUrl = new URL(rawIgUrl);
+      if (parsedUrl.protocol === 'https:' || parsedUrl.protocol === 'http:') {
+        igUrl = parsedUrl.toString();
+      }
+    } catch {
+      igUrl = '';
+    }
+  }
 
   base.global = {
     labNameLine1: normalizePair(g.labNameLine1, 80),
@@ -196,8 +208,7 @@ export function mergeSiteCmsContent(raw: unknown): SiteCmsContent {
     campus: normalizePair(g.campus, 120),
     email: email || base.global.email,
     instagramHandle: igHandle || base.global.instagramHandle,
-    instagramUrl:
-      igUrl && /^https?:\/\//i.test(igUrl) ? igUrl : base.global.instagramUrl,
+    instagramUrl: igUrl || base.global.instagramUrl,
     faculty: normalizePair(g.faculty, 160),
     building: normalizePair(g.building, 160),
     city: normalizePair(g.city, 120),

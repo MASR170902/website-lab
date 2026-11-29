@@ -16,7 +16,9 @@ export default async function AdminLoginPage(props: {
   const searchParams = await props.searchParams;
   const error = searchParams.error;
   const nextPath =
-    typeof searchParams.next === 'string' && searchParams.next.startsWith('/admin')
+    typeof searchParams.next === 'string' &&
+    searchParams.next.startsWith('/admin') &&
+    !searchParams.next.startsWith('//')
       ? searchParams.next
       : '/admin';
 

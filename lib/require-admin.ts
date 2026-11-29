@@ -1,13 +1,14 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAdminSession, type AdminRole } from "@/lib/session";
+import { isSessionRevoked } from "@/lib/session-revocation";
 
 export async function checkAdminRole(
   token: string | undefined,
   allowedRoles: readonly AdminRole[] = ["admin"],
 ): Promise<{ authorized: true; role: AdminRole } | { authorized: false; status: 401 | 403 }> {
   const session = await getAdminSession(token);
-  if (!session.authenticated) {
+  if (!session.authenticated || isSessionRevoked(session.nonce)) {
     return { authorized: false, status: 401 };
   }
   if (!session.role || !allowedRoles.includes(session.role)) {

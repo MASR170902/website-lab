@@ -39,6 +39,8 @@ export type AdminRole = "admin";
 export interface AdminSessionResult {
   authenticated: boolean;
   role?: AdminRole;
+  nonce?: string;
+  expiresAt?: number;
 }
 
 export async function createAdminSession(role: AdminRole = "admin"): Promise<string> {
@@ -110,7 +112,12 @@ export async function getAdminSession(token: string | undefined): Promise<AdminS
       return { authenticated: false };
     }
 
-    return { authenticated: true, role: "admin" };
+    return {
+      authenticated: true,
+      role: "admin",
+      nonce: session.nonce as string,
+      expiresAt: session.expiresAt as number,
+    };
   } catch {
     return { authenticated: false };
   }

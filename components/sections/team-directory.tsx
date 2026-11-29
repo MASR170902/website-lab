@@ -116,9 +116,9 @@ export function TeamDirectoryView({
     return (
       <div key={group} className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
-          <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink">
             {groupTitle}
-          </h3>
+          </h2>
           <span className="text-[11px] font-medium text-slate-500">
             {sortedMembers.length}{' '}
             {sortedMembers.length === 1 ? copy.positionSingular : copy.positionPlural}
@@ -166,9 +166,9 @@ export function TeamDirectoryView({
           <div className="mt-10 space-y-8">
             {leadershipMembers.length > 0 && (
               <div>
-                <p className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                <h2 className="mb-4 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                   {copy.coreLeadership}
-                </p>
+                </h2>
                 <div className="flex flex-wrap justify-center gap-5">
                   {leadershipMembers.map(({ member, group }, index) =>
                     renderAssistantCard(member, group, index, true),
