@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { requireAdminApi } from '@/lib/require-admin';
 import { listAspirationsForAdmin } from '@/lib/aspirations-db';
 import {
@@ -6,11 +6,12 @@ import {
   isAspirationRole,
   isAspirationStatus,
 } from '@/lib/aspiration-validation';
+import { noStoreJson } from '@/lib/api-headers';
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdminApi(['admin']);
   if (!auth.authorized) {
-    return NextResponse.json({ error: 'Akses ditolak.' }, { status: auth.status });
+    return noStoreJson({ error: 'Akses ditolak.' }, auth.status);
   }
 
   const sp = request.nextUrl.searchParams;
@@ -44,11 +45,8 @@ export async function GET(request: NextRequest) {
       page: Number.isNaN(page) ? 1 : page,
       pageSize: Number.isNaN(pageSize) ? 10 : pageSize,
     });
-    return NextResponse.json(data, { status: 200 });
+    return noStoreJson(data, 200);
   } catch {
-    return NextResponse.json(
-      { error: 'Gagal memuat data aspirasi.' },
-      { status: 500 },
-    );
+    return noStoreJson({ error: 'Gagal memuat data aspirasi.' }, 500);
   }
 }

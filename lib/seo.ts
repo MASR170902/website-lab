@@ -1,4 +1,4 @@
-const FALLBACK_SITE_URL = 'https://testing.networkevolution.my.id';
+const FALLBACK_SITE_URL = 'https://pnslaboratory.my.id';
 
 export function getSiteUrl(): string {
   const raw =

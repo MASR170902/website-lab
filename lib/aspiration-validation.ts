@@ -60,7 +60,7 @@ export const ASPIRATION_LIMITS = {
   titleMin: 5,
   titleMax: 150,
   detailsMin: 20,
-  detailsMax: 3000,
+  detailsMax: 2000,
   roleOtherMax: 60,
   nameMax: 100,
   contactMax: 120,
@@ -122,7 +122,10 @@ export function isAspirationStatus(value: string): value is AspirationStatus {
 }
 
 function normalizeWhitespace(value: string): string {
-  return value.replace(/\r\n/g, '\n').trim();
+  return value
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .replace(/\r\n/g, '\n')
+    .trim();
 }
 
 export function validateAspirationSubmission(raw: unknown): AspirationValidationResult {
@@ -136,7 +139,11 @@ export function validateAspirationSubmission(raw: unknown): AspirationValidation
   const input = raw as Record<string, unknown>;
   const fieldErrors: AspirationValidationResult['fieldErrors'] = {};
 
-  if (typeof input.honeypot === 'string' && input.honeypot.trim().length > 0) {
+  const honeypotValue =
+    (typeof input.honeypot === 'string' && input.honeypot.trim()) ||
+    (typeof input.website === 'string' && input.website.trim()) ||
+    '';
+  if (honeypotValue.length > 0) {
     return {
       valid: false,
       fieldErrors: { form: 'Pengajuan tidak dapat diproses.' },

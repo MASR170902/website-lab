@@ -26,8 +26,10 @@ import {
   lookupAspirationStatusByReferenceCode,
   updateAspirationByAdmin,
 } from '../lib/aspirations-db';
-import { GET as publicGetAspirasi } from '../app/api/aspirasi/route';
+import { GET as publicGetAspirasi, POST as publicPostAspirasi } from '../app/api/aspirasi/route';
 import { POST as publicLookupStatus } from '../app/api/aspirasi/status/route';
+import { noStoreJson } from '../lib/api-headers';
+import { getSiteUrl } from '../lib/seo';
 
 process.env.ADMIN_SESSION_SECRET =
   process.env.ADMIN_SESSION_SECRET || 'test-secret-key-at-least-32-characters-long';
@@ -367,4 +369,95 @@ test('Security hardening: session revocation, IP spoofing defense, SVG rejection
     allowPdf: true,
   });
   assert.equal(traversalRes.status, 403);
+});
+
+test('Task 1-5 regressions: login 308 redirect, SEO URL fallback, form hardening, and no-store cache headers', async () => {
+  // Task 2: getSiteUrl defaults to https://pnslaboratory.my.id when env vars are unset
+  const prevPublicUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const prevSiteUrl = process.env.SITE_URL;
+  delete process.env.NEXT_PUBLIC_SITE_URL;
+  delete process.env.SITE_URL;
+  try {
+    assert.equal(getSiteUrl(), 'https://pnslaboratory.my.id');
+  } finally {
+    if (prevPublicUrl !== undefined) process.env.NEXT_PUBLIC_SITE_URL = prevPublicUrl;
+    if (prevSiteUrl !== undefined) process.env.SITE_URL = prevSiteUrl;
+  }
+
+  // Task 3: /login returns HTTP 308 redirect with empty body and no-store Cache-Control
+  const loginReq = new NextRequest('https://pnslaboratory.my.id/login');
+  const loginRes = await proxy(loginReq);
+  assert.equal(loginRes.status, 308);
+  assert.equal(loginRes.headers.get('location'), 'https://pnslaboratory.my.id/admin/login');
+  assert.equal(loginRes.headers.get('cache-control'), 'no-store, no-cache, must-revalidate');
+  assert.equal(await loginRes.text(), '');
+
+  // Task 4: control char stripping, 2000-char limit, whitelist rejection, and silent decoy 201 for website honeypot
+  const tooLongValidation = validateAspirationSubmission({
+    category: 'Akademik & Praktikum',
+    title: 'Judul valid',
+    details: 'a'.repeat(2001),
+    submitterRole: 'Mahasiswa',
+    isAnonymous: true,
+  });
+  assert.equal(tooLongValidation.valid, false);
+
+  const invalidCategory = validateAspirationSubmission({
+    category: 'Invalid Category',
+    title: 'Judul valid',
+    details: 'Isi pengajuan yang valid untuk pengujian sistem aspirasi.',
+    submitterRole: 'Mahasiswa',
+    isAnonymous: true,
+  });
+  assert.equal(invalidCategory.valid, false);
+
+  const sanitizedValidation = validateAspirationSubmission({
+    category: 'Akademik & Praktikum',
+    title: '  Judul\x00 bersih\x07  ',
+    details: 'Isi\x08 pengajuan\t\n yang valid untuk pengujian sistem aspirasi.',
+    submitterRole: 'Mahasiswa',
+    isAnonymous: true,
+  });
+  assert.equal(sanitizedValidation.valid, true);
+  assert.ok(sanitizedValidation.data);
+  assert.equal(sanitizedValidation.data.title, 'Judul bersih');
+  assert.equal(sanitizedValidation.data.details.includes('\x08'), false);
+
+  const beforeCountRow = sqlite.prepare('SELECT COUNT(*) AS cnt FROM aspirations').get() as { cnt: number };
+  const botReq = new NextRequest('https://pnslaboratory.my.id/api/aspirasi', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-real-ip': '203.0.113.77' },
+    body: JSON.stringify({
+      category: 'Akademik & Praktikum',
+      title: 'Spam title',
+      details: 'Spam message details that look valid enough.',
+      submitterRole: 'Mahasiswa',
+      isAnonymous: true,
+      website: 'https://bot.example',
+    }),
+  });
+  const botRes = await publicPostAspirasi(botReq);
+  assert.equal(botRes.status, 201);
+  assert.equal(botRes.headers.get('cache-control'), 'no-store, no-cache, must-revalidate');
+  const afterCountRow = sqlite.prepare('SELECT COUNT(*) AS cnt FROM aspirations').get() as { cnt: number };
+  assert.equal(afterCountRow.cnt, beforeCountRow.cnt);
+
+  // Task 5: no-store cache headers on GET /api/aspirasi, POST /api/aspirasi/status, GET /api/admin/aspirasi
+  const getRes = await publicGetAspirasi();
+  assert.equal(getRes.headers.get('cache-control'), 'no-store, no-cache, must-revalidate');
+
+  const statusReq = new NextRequest('https://pnslaboratory.my.id/api/aspirasi/status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-real-ip': '203.0.113.78' },
+    body: JSON.stringify({ referenceCode: 'PNS-2026-0000' }),
+  });
+  const statusRes = await publicLookupStatus(statusReq);
+  assert.equal(statusRes.headers.get('cache-control'), 'no-store, no-cache, must-revalidate');
+
+  const noStoreRes = noStoreJson({ error: 'Unauthorized' }, 401);
+  assert.equal(noStoreRes.status, 401);
+  assert.equal(noStoreRes.headers.get('cache-control'), 'no-store, no-cache, must-revalidate');
+  assert.equal(noStoreRes.headers.get('pragma'), 'no-cache');
+
+  sqlite.prepare("DELETE FROM security_rate_limits WHERE scope = 'aspiration_status_lookup'").run();
 });

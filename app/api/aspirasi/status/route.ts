@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import {
   checkAndRecordRateLimit,
   lookupAspirationStatusByReferenceCode,
 } from '@/lib/aspirations-db';
 import { getClientIpFromHeaders } from '@/lib/client-ip';
+import { noStoreJson } from '@/lib/api-headers';
 
 export async function POST(request: NextRequest) {
   const allowed = checkAndRecordRateLimit(
@@ -13,9 +14,9 @@ export async function POST(request: NextRequest) {
     15 * 60 * 1000,
   );
   if (!allowed) {
-    return NextResponse.json(
+    return noStoreJson(
       { error: 'Terlalu banyak percobaan pengecekan. Silakan tunggu beberapa menit.' },
-      { status: 429 },
+      429,
     );
   }
 
@@ -23,28 +24,28 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'Format permintaan tidak valid.' }, { status: 400 });
+    return noStoreJson({ error: 'Format permintaan tidak valid.' }, 400);
   }
 
   const code =
-    typeof body === 'object' && body !== null && 'referenceCode' in body && typeof (body as { referenceCode: unknown }).referenceCode === 'string'
+    typeof body === 'object' &&
+    body !== null &&
+    'referenceCode' in body &&
+    typeof (body as { referenceCode: unknown }).referenceCode === 'string'
       ? (body as { referenceCode: string }).referenceCode.trim().toUpperCase()
       : '';
 
   if (!/^PNS-ASP-\d{8}-[A-F0-9]{6}$/.test(code)) {
-    return NextResponse.json(
+    return noStoreJson(
       { error: 'Format kode referensi tidak valid (contoh: PNS-ASP-20261127-A1B2C3).' },
-      { status: 400 },
+      400,
     );
   }
 
   const result = lookupAspirationStatusByReferenceCode(code);
   if (!result) {
-    return NextResponse.json(
-      { error: 'Kode referensi tidak ditemukan.' },
-      { status: 404 },
-    );
+    return noStoreJson({ error: 'Kode referensi tidak ditemukan.' }, 404);
   }
 
-  return NextResponse.json(result, { status: 200 });
+  return noStoreJson(result, 200);
 }
